@@ -83,6 +83,8 @@ curl https://laso.finance/getBankingApplication \
 }
 ```
 
+`missingFields` is advisory and does not list every field the application requires. Send the full set of answers below and read `ready` to find out whether that was enough. The response also carries a `prefill` object holding what Laso already knows about the owner (`dateOfBirth`, `nationality`, `emailAddress`, `address`, and `ssn` for a US applicant), so show those values to the owner for confirmation instead of asking them to retype what they already gave us. They are the owner's own identity details: put them in front of them and do not log them or send them anywhere else.
+
 If `hostedOnly` is `true`, this particular application can only be finished on the partner's own page. Give the human `applicationUrl` and skip ahead to step 3.
 
 Otherwise submit the details:

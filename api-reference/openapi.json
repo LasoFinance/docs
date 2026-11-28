@@ -3,7 +3,7 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "560d9ac849f9",
+    "x-docs-revision": "0dd8bc0bc4dc",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
@@ -8523,7 +8523,32 @@
                   "type": "object",
                   "properties": {
                     "result": {
-                      "type": "object"
+                      "type": "object",
+                      "description": "The banking profile, or the identity-verification requirement that has to be cleared before one exists. `profileId` is present once the profile is created. `kycRequired` is `true` when the account owner still has to verify their identity, and `kycUrl` is the link to hand them. Responses can carry further internal fields, so read the ones you need and tolerate the rest.",
+                      "properties": {
+                        "profileId": {
+                          "type": "string",
+                          "description": "Your banking profile. Every other banking call takes `userId` and resolves this itself, so keep it for your own records rather than passing it back."
+                        },
+                        "kycRequired": {
+                          "type": "boolean",
+                          "description": "`true` when the account owner has to verify their identity before the profile can be used. Give them `kycUrl` and poll `getBankingProfileStatus`. Never open the link or fill the form yourself."
+                        },
+                        "kycUrl": {
+                          "type": "string",
+                          "description": "The hosted identity-verification link to give the account owner. Present only when `kycRequired` is `true`.",
+                          "format": "uri"
+                        },
+                        "applicationStatus": {
+                          "type": "string",
+                          "description": "Where the banking application stands. Read it back with `getBankingApplication`, which reports what is still outstanding."
+                        },
+                        "applicationUrl": {
+                          "type": "string",
+                          "description": "The hosted page where the account owner completes the remaining application questions and submits them. Present when the application cannot be driven through `updateBankingApplicationDetails`.",
+                          "format": "uri"
+                        }
+                      }
                     }
                   }
                 }
@@ -8689,7 +8714,106 @@
                   "type": "object",
                   "properties": {
                     "result": {
-                      "type": "object"
+                      "type": "object",
+                      "required": ["applicationId", "ready", "missingFields"],
+                      "description": "The banking application, how far it has got, and what is still outstanding. Call `updateBankingApplicationDetails` to answer the open questions, then `submitBankingApplication` once `ready` is `true`.",
+                      "properties": {
+                        "applicationId": {
+                          "type": "string",
+                          "description": "The application this account owner is filing."
+                        },
+                        "applicationStatus": {
+                          "type": "string",
+                          "description": "Our banking partner's own status string for the application, kept verbatim. New values appear here before they are mapped, so treat an unfamiliar one as non-terminal and keep polling."
+                        },
+                        "ready": {
+                          "type": "boolean",
+                          "description": "`true` when the application holds everything needed to submit it. `submitBankingApplication` is rejected while this is `false`."
+                        },
+                        "statusMessage": {
+                          "type": "string",
+                          "description": "What is wrong, when the application is not `ready`. Written for a person to read rather than parsed."
+                        },
+                        "missingFields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Advisory only, and incomplete by design. It does not list every field the application actually requires, so do not drive a form from it. Send the full set of answers `updateBankingApplicationDetails` documents and read `ready` to find out whether that was enough."
+                        },
+                        "hostedOnly": {
+                          "type": "boolean",
+                          "description": "`true` when the application can only be finished on the hosted page from `createBankingProfile`. `updateBankingApplicationDetails` cannot drive it, so hand the account owner the link instead."
+                        },
+                        "poaStatus": {
+                          "type": "string",
+                          "description": "Proof-of-address review state. Absent on a business application. An unapproved proof of address does not block onboarding, but it does block transacting more than \\$3,000 in a rolling 7-day window.",
+                          "enum": [
+                            "missing",
+                            "submitted_pending_review",
+                            "approved",
+                            "rejected"
+                          ]
+                        },
+                        "firstName": {
+                          "type": "string",
+                          "description": "The legal first name already on file, so a form can show it for confirmation. It is a starting point the account owner edits and attests to."
+                        },
+                        "lastName": {
+                          "type": "string",
+                          "description": "The legal last name already on file, on the same terms as `firstName`."
+                        },
+                        "prefill": {
+                          "type": "object",
+                          "description": "What we already hold about this person, so a form does not ask them to retype it. Every value is a starting point the account owner reviews and attests to, and a field we cannot source confidently is omitted rather than guessed. This is the account owner's own identity data: show it to them, and do not log it or send it anywhere else.",
+                          "properties": {
+                            "dateOfBirth": {
+                              "type": "string",
+                              "description": "`YYYY-MM-DD`.",
+                              "example": "1985-04-12"
+                            },
+                            "nationality": {
+                              "type": "string",
+                              "description": "ISO 3166-1 alpha-2 country code.",
+                              "example": "US"
+                            },
+                            "emailAddress": {
+                              "type": "string",
+                              "description": "The address on the Laso account. When present, this is the address the application is filed under and it cannot be changed here."
+                            },
+                            "ssn": {
+                              "type": "string",
+                              "description": "US tax id, nine digits and no hyphens. Present only for a US applicant whose verification recorded one. It is read live on every call and never stored on our side. Treat it as the most sensitive value in this response: put it in the form for the account owner and nowhere else."
+                            },
+                            "address": {
+                              "type": "object",
+                              "properties": {
+                                "street1": {
+                                  "type": "string"
+                                },
+                                "street2": {
+                                  "type": "string"
+                                },
+                                "city": {
+                                  "type": "string"
+                                },
+                                "region": {
+                                  "type": "string",
+                                  "description": "State, province or region."
+                                },
+                                "postalCode": {
+                                  "type": "string"
+                                },
+                                "country": {
+                                  "type": "string",
+                                  "description": "ISO 3166-1 alpha-2 country code.",
+                                  "example": "US"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -8995,7 +9119,23 @@
                   "type": "object",
                   "properties": {
                     "result": {
-                      "type": "object"
+                      "type": "object",
+                      "required": ["submitted"],
+                      "description": "Whether the application was submitted. An application that is not ready comes back `submitted: false` with the reason rather than as an error, so read the field rather than relying on the status code.",
+                      "properties": {
+                        "submitted": {
+                          "type": "boolean",
+                          "description": "`true` when the application went in for verification. `false` when it was rejected as incomplete, in which case `statusMessage` says what is missing and the call can be retried after `updateBankingApplicationDetails`."
+                        },
+                        "applicationStatus": {
+                          "type": "string",
+                          "description": "Our banking partner's own status string after the attempt, kept verbatim."
+                        },
+                        "statusMessage": {
+                          "type": "string",
+                          "description": "What is still missing, when `submitted` is `false`."
+                        }
+                      }
                     }
                   }
                 }
@@ -9111,7 +9251,7 @@
                   "type": "object",
                   "properties": {
                     "result": {
-                      "type": "object"
+                      "$ref": "#/components/schemas/BankingAccount"
                     }
                   }
                 }
@@ -9387,14 +9527,21 @@
         },
         "responses": {
           "200": {
-            "description": "The destination, including its `destination_id`.",
+            "description": "`destinationId`: the destination that was created.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "result": {
-                      "type": "object"
+                      "type": "object",
+                      "required": ["destinationId"],
+                      "properties": {
+                        "destinationId": {
+                          "type": "string",
+                          "description": "The destination that was created. Pass it as `fiatDestinationId` to `createBankingAccount` to open an off-ramp that pays out to it."
+                        }
+                      }
                     }
                   }
                 }
@@ -9562,14 +9709,15 @@
         },
         "responses": {
           "200": {
-            "description": "Confirmation.",
+            "description": "The destination is updated. Nothing is returned; read it back with `listBankingRecipients`.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "result": {
-                      "type": "object"
+                      "type": "null",
+                      "description": "There is no body. A callable with nothing to return answers `{\"result\": null}`."
                     }
                   }
                 }
@@ -9649,14 +9797,15 @@
         },
         "responses": {
           "200": {
-            "description": "Confirmation.",
+            "description": "The recipient is deleted, and so is everything hanging off it: each of its destinations, any off-ramp account that paid out to one of those destinations (closed at our banking partner), and the saved nicknames. Nothing is returned.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "result": {
-                      "type": "object"
+                      "type": "null",
+                      "description": "There is no body. A callable with nothing to return answers `{\"result\": null}`."
                     }
                   }
                 }
