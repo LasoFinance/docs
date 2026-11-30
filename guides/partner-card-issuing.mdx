@@ -82,6 +82,11 @@ The review finishes asynchronously. Poll `GET /get-kyc-status` until `kyc_verifi
 
 A user you did not verify, or whose verification lacks an ID document or liveness (`400 failed_precondition`), verifies with Laso directly: `GET /get-kyc-link` returns a link to open in your app. The user completes that form themselves.
 
+Laso accepts one share per user. After the first share is imported, the verification continues on Laso's side, and another share returns `400 failed_precondition`. Send the user to `GET /get-kyc-link` instead when:
+
+- `kyc_review_answer` is `RED`. The form asks the user to resubmit what was rejected.
+- `kyc_review_status` stays `init`. The shared verification was missing a step, usually the selfie, and the form asks for that step only.
+
 ## 3. Link the card issuer
 
 The card issuer sends the user a one-time code, by email or text, and the user types it into your app.
