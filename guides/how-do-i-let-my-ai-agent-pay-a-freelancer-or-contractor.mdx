@@ -50,7 +50,7 @@ curl -X POST https://laso.finance/agentX402Pay \
   }}'
 ```
 
-PayPal requires the recipient's first and last name. Venmo takes them as optional. A dispatched payout answers `202`, which means it was accepted, not delivered. The check below tells you when it lands.
+Both Venmo and PayPal require the recipient's first and last name. A dispatched payout answers `202`, which means it was accepted, not delivered. The check below tells you when it lands.
 
 For an ACH bank transfer, use `"route":"send-bank-payment"` with `"params":{"amount":1500,"destination_id":"DESTINATION_ID"}`. The reply includes `bank_payment.payout_id`, `charged_amount` and `state`.
 
