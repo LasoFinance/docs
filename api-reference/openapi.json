@@ -3,7 +3,7 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "e1c5f1b3cbd0",
+    "x-docs-revision": "bec43a623cce",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
@@ -3437,6 +3437,176 @@
                 },
                 "example": {
                   "error": "Account balance not found"
+                }
+              }
+            },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/get-plan": {
+      "get": {
+        "operationId": "getPlan",
+        "summary": "Get agent plan",
+        "description": "Returns the account's plan for the hosted and built-in agent and how many credits it has left. Credits are spent on the models and media the agent uses. Free is a one-time 200 credits; paid plans (Starter 1,000, Pro 3,400, Max 7,000) refill every month and give the agent its own always-on computer.\n\nWhen `credits_left` reaches 0 the agent stops until the plan renews (`resets_at`) or the human moves to a larger plan. An agent cannot buy or change a plan itself: get a link with `GET /get-plan-upgrade-link` and send it to your human.\n\nRequires a Bearer token from `/auth` or `/get-card`.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account's plan and remaining usage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPlan"
+                },
+                "example": {
+                  "plan": "starter",
+                  "plan_name": "Starter",
+                  "price_usd": 30,
+                  "credits_total": 1000,
+                  "credits_used": 137,
+                  "credits_left": 863,
+                  "resets_at": "2026-12-31T21:04:52.000Z",
+                  "status": "active",
+                  "cancel_at_period_end": false,
+                  "scheduled_plan": null,
+                  "payment_failing": false,
+                  "current_period_end": "2026-12-31T21:04:52.000Z",
+                  "hosted_agent": true,
+                  "deeper_reasoning": false,
+                  "projects": 1,
+                  "upgrade_hint": "Paid plans are bought by your human. GET /get-plan-upgrade-link?plan=starter|pro|max returns a link to send them."
+                }
+              }
+            },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Invalid or expired token"
+                }
+              }
+            },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/get-plan-upgrade-link": {
+      "get": {
+        "operationId": "getPlanUpgradeLink",
+        "summary": "Get plan upgrade link",
+        "description": "Returns a link your human opens, signed in to this account, to pay for a plan or change to it. Starter is \\$30, Pro \\$100 and Max \\$200 a month, plus tax. The human completes the payment; the agent never pays for a plan.\n\nFor an account without a plan the link opens checkout. For an account on a plan it opens the plan change: a larger plan starts right away and is charged the prorated difference, and a smaller one starts when the current period ends. Moving to Free is a cancellation the human makes in Plan & billing.\n\nRequires a Bearer token from `/auth` or `/get-card`.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan",
+            "in": "query",
+            "required": true,
+            "description": "The plan to move to.",
+            "schema": {
+              "type": "string",
+              "enum": ["starter", "pro", "max"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A link for the human",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPlanUpgradeLink"
+                },
+                "example": {
+                  "plan": "pro",
+                  "plan_name": "Pro",
+                  "price_usd": 100,
+                  "credits": 3400,
+                  "url": "https://laso.finance/agent/dashboard/billing?plan=pro",
+                  "note": "Your human opens this link, signed in to this account, to pay for the plan. It renews monthly until they cancel."
+                }
+              }
+            },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "400": {
+            "description": "`plan` is missing or not a paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Choose a paid plan: starter, pro or max.",
+                  "code": "invalid_plan"
+                }
+              }
+            },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Invalid or expired token"
+                }
+              }
+            },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "409": {
+            "description": "The account is already on that plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "This account is already on Pro.",
+                  "code": "already_on_plan"
                 }
               }
             },
@@ -12922,6 +13092,124 @@
             }
           }
         }
+      },
+      "AgentPlan": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": ["free", "starter", "pro", "max"]
+          },
+          "plan_name": {
+            "type": "string"
+          },
+          "price_usd": {
+            "type": "number",
+            "description": "Monthly price before tax. 0 for Free."
+          },
+          "credits_total": {
+            "type": "integer",
+            "description": "Credits the plan includes: each month for paid plans, once for Free (200)."
+          },
+          "credits_used": {
+            "type": "integer"
+          },
+          "credits_left": {
+            "type": "integer"
+          },
+          "resets_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When the usage refills. Null for Free, whose credit never refills."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["free", "active", "pending"],
+            "description": "`pending` while a first payment settles."
+          },
+          "cancel_at_period_end": {
+            "type": "boolean",
+            "description": "The plan ends when the current period does."
+          },
+          "scheduled_plan": {
+            "type": ["string", "null"],
+            "description": "A smaller plan the account moves to when the current period ends."
+          },
+          "payment_failing": {
+            "type": "boolean",
+            "description": "The last renewal payment failed and is being retried. The human updates the payment method in Plan & billing."
+          },
+          "current_period_end": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "hosted_agent": {
+            "type": "boolean",
+            "description": "The plan gives the agent its own always-on computer."
+          },
+          "deeper_reasoning": {
+            "type": "boolean"
+          },
+          "projects": {
+            "type": "integer",
+            "description": "Sites and apps the agent may keep online at once."
+          },
+          "upgrade_hint": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan",
+          "plan_name",
+          "price_usd",
+          "credits_total",
+          "credits_used",
+          "credits_left",
+          "resets_at",
+          "status",
+          "cancel_at_period_end",
+          "scheduled_plan",
+          "payment_failing",
+          "current_period_end",
+          "hosted_agent",
+          "deeper_reasoning",
+          "projects"
+        ]
+      },
+      "AgentPlanUpgradeLink": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": ["starter", "pro", "max"]
+          },
+          "plan_name": {
+            "type": "string"
+          },
+          "price_usd": {
+            "type": "number"
+          },
+          "credits": {
+            "type": "integer",
+            "description": "Credits the plan includes each month."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Send this to your human. They open it signed in to this account."
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan",
+          "plan_name",
+          "price_usd",
+          "credits",
+          "url",
+          "note"
+        ]
       }
     },
     "headers": {

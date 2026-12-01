@@ -70,6 +70,7 @@
               "guides/webmcp",
               "guides/card-lifecycle",
               "guides/agent-webhooks",
+              "guides/agent-plans",
               "guides/error-handling"
             ]
           },
@@ -102,6 +103,8 @@
               "POST /auth",
               "POST /refresh",
               "GET /get-account-balance",
+              "GET /get-plan",
+              "GET /get-plan-upgrade-link",
               "GET /get-auth-link",
               "POST /feedback"
             ]

@@ -60,6 +60,67 @@ Response:
 - `agent_wallet.balance_usdc` is the same figure `getAgentWallet` returns. `has_wallet` is `false` for wallet-native accounts.
 - A 404 `account_balance_not_found` means no ledger record exists yet. It still carries `agent_wallet`, so a funded wallet is never reported as empty.
 
+### GET /get-plan — Get the agent plan
+
+**Cost:** Free (requires Bearer token)
+
+Returns the account's plan for the hosted and built-in agent (`free`, `starter`, `pro` or `max`) and how many credits it has left. Credits are spent on the models and media the agent uses. Free is 200 credits once; Starter 1,000, Pro 3,400 and Max 7,000 credits refill monthly at `resets_at`. When `credits_left` reaches 0 the agent stops until the plan renews or the human moves to a larger plan. `payment_failing: true` means the last renewal did not go through; ask your human to update their payment method in Plan & billing.
+
+```bash
+curl "https://laso.finance/get-plan" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+Response:
+
+```json
+{
+  "plan": "starter",
+  "plan_name": "Starter",
+  "price_usd": 30,
+  "credits_total": 1000,
+  "credits_used": 137,
+  "credits_left": 863,
+  "resets_at": "2026-12-31T21:04:52.000Z",
+  "status": "active",
+  "cancel_at_period_end": false,
+  "scheduled_plan": null,
+  "payment_failing": false,
+  "current_period_end": "2026-12-31T21:04:52.000Z",
+  "hosted_agent": true,
+  "deeper_reasoning": false,
+  "projects": 1
+}
+```
+
+### GET /get-plan-upgrade-link — Ask your human to upgrade
+
+**Cost:** Free (requires Bearer token)
+
+You cannot buy or change a plan. This returns a `url` to send your human: they open it signed in to this account and pay for the plan (or confirm the change, on an account that already pays). Starter is $30, Pro $100 and Max $200 a month, plus tax. A larger plan starts right away at the prorated difference; a smaller one starts when the current period ends. Moving to Free is a cancellation the human makes in Plan & billing.
+
+Query parameters:
+
+- `plan` (required): `starter`, `pro` or `max`. The plan the account is on returns `409 already_on_plan`.
+
+```bash
+curl "https://laso.finance/get-plan-upgrade-link?plan=pro" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+Response:
+
+```json
+{
+  "plan": "pro",
+  "plan_name": "Pro",
+  "price_usd": 100,
+  "credits": 3400,
+  "url": "https://laso.finance/agent/dashboard/billing?plan=pro",
+  "note": "Your human opens this link, signed in to this account, to pay for the plan. It renews monthly until they cancel."
+}
+```
+
 ### GET /get-kyc-status — Check KYC verification status
 
 **Cost:** Free (requires Bearer token)

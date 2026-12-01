@@ -15,7 +15,7 @@ metadata:
 
 # Laso Finance
 
-_Docs version `e1c5f1b3cbd0`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `bec43a623cce`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 Connect once, then load only the reference for the requested task. Setup does
 not require a purchase, a deposit, or reading the full API specification.
@@ -163,7 +163,7 @@ Use your existing HTTP client if those tools are unavailable.
 | Search and buy gift cards                                                                                                                                      | [Gift cards](https://laso.finance/skills/laso-finance/references/gift-cards.md)       |
 | Send to debit cards, Venmo, PayPal, or bank accounts                                                                                                           | [Payouts](https://laso.finance/skills/laso-finance/references/payouts.md)             |
 | Open bank accounts, complete banking applications, manage bank recipients                                                                                      | [Banking](https://laso.finance/skills/laso-finance/references/banking.md)             |
-| Account balance, verification links/status/partner share tokens, withdrawals, webhooks, dashboard links, feedback                                              | [Account](https://laso.finance/skills/laso-finance/references/account.md)             |
+| Account balance, agent plan and upgrade links, verification links/status/partner share tokens, withdrawals, webhooks, dashboard links, feedback                | [Account](https://laso.finance/skills/laso-finance/references/account.md)             |
 | Authenticate with your own wallet, use Locus, pay with x402 or MPP                                                                                             | [Wallet-native](https://laso.finance/skills/laso-finance/references/wallet-native.md) |
 
 For managed paid actions, load Payments along with the product reference on

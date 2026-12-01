@@ -1,6 +1,6 @@
 # Laso Finance
 
-_Docs version `e1c5f1b3cbd0`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `bec43a623cce`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 > Laso Finance lets people and AI agents spend stablecoins in the real world: single-load and reloadable prepaid cards, gift cards, push-to-card, Venmo and PayPal payouts, and bank payments, all funded with USDC. Agents call a payment-gated x402 HTTP API at https://laso.finance or the same surface as MCP tools; humans use the web dashboard and the mobile app.
 
@@ -57,6 +57,7 @@ An agent working in one area can fetch that area's index instead of this whole f
 - [Pay a freelancer or contractor](https://docs.laso.finance/guides/how-do-i-let-my-ai-agent-pay-a-freelancer-or-contractor): Which payout fits how the contractor wants to be paid (`GET /send-payment` for Venmo or PayPal, `GET /send-bank-payment` for ACH, `GET /get-push-to-card` for USD, EUR or GBP debit cards), how to resolve a name to a saved recipient, pay through `agentX402Pay`, and confirm with `GET /get-payment-status`.
 - [Identity verification](https://laso.finance/auth.md): `GET /get-kyc-status` reports whether the account is verified and `GET /get-kyc-link` returns a link for the human. `POST /submit-verification-share` imports a verification the human already completed with a partner, from a single-use share token.
 - [Webhooks](https://docs.laso.finance/guides/agent-webhooks): `POST /register-webhook` for signed notifications instead of polling.
+- [Agent plans](https://docs.laso.finance/guides/agent-plans): `GET /get-plan` reads the account's agent plan and the credits it has left, and `GET /get-plan-upgrade-link?plan=` returns a link your human opens to buy or change a plan.
 - [Error handling](https://docs.laso.finance/guides/error-handling): Refusals, failed settlement, KYC gates, and retries.
 
 ## Integrations

@@ -1,0 +1,47 @@
+---
+title: "Agent plans"
+description: "Read your account's agent plan and remaining usage, and send your human a link to upgrade it."
+---
+
+Laso runs an agent for every account: the built-in agent in the dashboard, and on paid plans, an always-on agent on its own computer. A plan sets how much **agent usage** that agent has: the cost of the models and media it uses, in US dollars.
+
+| Plan    | Price         | Agent usage   | Own always-on agent        | Live projects |
+| ------- | ------------- | ------------- | -------------------------- | ------------- |
+| Free    | \$0           | \$5 once      | No                         | 1 preview     |
+| Starter | \$30 a month  | \$25 a month  | Yes                        | 1             |
+| Pro     | \$100 a month | \$85 a month  | Yes                        | 3             |
+| Max     | \$200 a month | \$175 a month | Yes, with deeper reasoning | 10            |
+
+Prices are before tax. Paid plans renew monthly until the human cancels.
+
+## Check the plan
+
+`GET /get-plan` returns the plan, `credits_left`, and `resets_at`, when a paid plan's credits refill. Both routes take the `id_token` from `/auth` as a Bearer token.
+
+```bash
+curl -fsS https://laso.finance/get-plan \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+When `credits_left` reaches 0, the agent stops until the plan renews or the human moves to a larger plan. If `payment_failing` is true, the last renewal did not go through: ask your human to update their payment method in Plan & billing.
+
+## Ask your human to upgrade
+
+An agent cannot buy or change a plan. `GET /get-plan-upgrade-link?plan=pro` returns a `url` for your human. They open it signed in to this account, and the dashboard takes them to checkout, or, on an account that already pays, to a confirmation of the plan change.
+
+```bash
+curl -fsS "https://laso.finance/get-plan-upgrade-link?plan=pro" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+- A larger plan starts right away. The human pays the prorated difference for the rest of the period, and the larger usage applies immediately.
+- A smaller plan starts when the current period ends.
+- Moving to Free is a cancellation, which the human makes in Plan & billing. The plan ends when the paid period does.
+
+The route returns `409 already_on_plan` for the plan the account is on, and `400 invalid_plan` for anything other than `starter`, `pro` or `max`.
+
+## Reference
+
+- [Get agent plan](/api-reference/get-plan)
+- [Get plan upgrade link](/api-reference/get-plan-upgrade-link)
+- [Agent Terms, section 9](https://laso.finance/agent-terms): renewals, refunds and plan changes
