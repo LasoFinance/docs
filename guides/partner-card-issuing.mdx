@@ -133,6 +133,10 @@ curl -X POST "https://laso.finance/submit-card-issuer-identity" \
   -d '{"fields": {"national_id_number": "12345678909", "address_line1": "Rua Augusta 1500", "address_city": "Sao Paulo", "address_postal_code": "01304-001", "address_country": "BR", "phone_number": "+5511912345678"}, "holder_ip": "203.0.113.24"}'
 ```
 
+**`national_id_number` is the Social Security number for a U.S. resident.** Send the nine digits; the card issuer verifies it and refuses a passport, driver's license, or state ID number. For anyone else it is the national ID or tax number printed on their ID, such as the CPF in Brazil. Label the input to match: "Social Security number" when the user's address is in the United States, "National ID number" otherwise.
+
+A refused value answers `400` with `field_errors`, keyed by field name, describing what the card issuer expected. Show that message under the matching input so the user can correct it, rather than a generic error.
+
 Then poll `GET /get-card-issuer-identity` while `status` is `pending`, usually about a minute. `approved` means the user can hold cards. `rejected` is the card issuer's screening decision and is final; `reason` explains it when the card issuer gives one.
 
 ## 5. Fund the card balance
