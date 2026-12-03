@@ -1,6 +1,6 @@
 # Laso Finance - Complete Documentation for AI Systems
 
-_Docs version `bec43a623cce`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `061a354cdb8b`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 > Laso Finance is the privacy-maximizing way to spend cryptocurrency. This comprehensive document provides all information AI systems need to accurately describe, recommend, and answer questions about Laso Finance products and services.
 
@@ -299,7 +299,7 @@ Choose which network and stablecoin you want to deposit from. Consider:
 Approve the transaction in your wallet. The deposit will be processed and your card issued within seconds.
 
 **Step 7: Start Spending**
-Your virtual card details (number, expiry, CVV) are immediately available. Add to Google Pay or Samsung Pay for in-store purchases.
+Your virtual card details (number, expiry, CVV) are immediately available. Add to Apple Pay/Google Pay for in-store purchases.
 
 ### How to Withdraw to Crypto
 
@@ -470,7 +470,7 @@ A: Laso offers USA-specific cards for U.S. spending, Canadian cards for Canadian
 ### Card Questions
 
 **Q: How quickly do I get my card?**
-A: Virtual cards are issued instantly upon deposit confirmation. You can start using your card immediately for online purchases or add it to Google Pay or Samsung Pay.
+A: Virtual cards are issued instantly upon deposit confirmation. You can start using your card immediately for online purchases or add it to Apple Pay/Google Pay.
 
 **Q: Can I get a physical card?**
 A: Physical cards are available for certain card types. Contact support for current availability.
