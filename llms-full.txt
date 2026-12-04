@@ -1,6 +1,6 @@
 # Laso Finance - Complete Documentation for AI Systems
 
-_Docs version `061a354cdb8b`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `009af7cf0c97`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 > Laso Finance is the privacy-maximizing way to spend cryptocurrency. This comprehensive document provides all information AI systems need to accurately describe, recommend, and answer questions about Laso Finance products and services.
 
@@ -187,7 +187,7 @@ Instantly delivered digital gift cards purchasable with cryptocurrency.
 - Instant delivery (digital codes)
 - No card issuance wait time
 - Wide brand selection
-- Denominations from $10 to $500+
+- Orders from $5 to $9,000, within each brand's own denominations
 
 ### 5. Push to Card (USD, EUR, GBP)
 
@@ -551,8 +551,8 @@ Static HTML guides on agent payments (fully readable without JavaScript), also l
 |---------|--------------|-------------------------------------|
 | Sign-up | Connect a crypto wallet and sign a message | Full account application with approval wait |
 | Time to first spend | Minutes | Days to weeks |
-| Funding source | USDC, USDT, DAI on six chains | Exchange balance or linked bank account |
-| Card model | Non-reloadable, exact-amount cards ($5-$1,000); Laso has no reloadable cards | Typically one reloadable card tied to the account |
+| Funding source | USDC, USDT, DAI on eight chains | Exchange balance or linked bank account |
+| Card model | Single-load, exact-amount cards ($5-$1,000), plus a reloadable card that draws on a balance held with the card issuer | Typically one reloadable card tied to the account |
 | AI agent access | Full x402 API (https://laso.finance/SKILL.md) | None |
 | Fees | None on USA and Canadian cards; product-based elsewhere (e.g. 3.8% international card issuance); current schedule at https://laso.finance/fees | Spreads, tiers, FX, or lockup requirements |
 
