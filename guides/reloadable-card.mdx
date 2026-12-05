@@ -175,7 +175,7 @@ curl -X POST "https://laso.finance/withdraw-card-balance" \
   -d '{"amount": 25}'
 ```
 
-`amount` is \$2 to \$10,000 and no more than the balance. Withdrawing to the Laso account balance is the default and the recommended choice: the issuer pays the holder's Laso Base deposit address, and Laso credits the account balance, usually within a minute of the payout. To send the USDC to another wallet, add `destination_address`, a Base wallet you control. A Laso managed agent wallet can receive it at its `base_wallet_address` from `getAgentWallet`, where it joins the wallet's spendable balance. The card deposit address is not a valid destination.
+`amount` is \$2 to \$10,000 and no more than `withdrawable` from `GET /get-card-deposit-address`, which can be lower than `balance` (unpaid withdrawals, unsent transfers, and the issuer's rolling 24-hour limit count against it). Withdrawing to the Laso account balance is the default and the recommended choice: the issuer pays the holder's Laso Base deposit address, and Laso credits the account balance, usually within a minute of the payout. To send the USDC to another wallet, add `destination_address`, a Base wallet you control. A Laso managed agent wallet can receive it at its `base_wallet_address` from `getAgentWallet`, where it joins the wallet's spendable balance. The card deposit address is not a valid destination.
 
 The response carries the issuer's `withdrawal_id`, a `status` of `requested`, and `destination` (`laso_balance` or `address`) with the `destination_address` that is paid.
 

@@ -524,6 +524,7 @@ curl "https://laso.finance/get-card-deposit-address" \
   "network": "base",
   "asset": "USDC",
   "balance": 0,
+  "withdrawable": 0,
   "note": "Send USDC on Base to this address to fund the account holder's card balance..."
 }
 ```
@@ -716,7 +717,7 @@ curl -X POST "https://laso.finance/withdraw-card-balance" \
   -d '{"amount": 25}'
 ```
 
-`amount` is required: dollars, \$2 to \$10,000, and no more than the balance the issuer can release. `destination_address` is optional. Omit it to withdraw to the holder's own Laso account balance, the default and the recommended choice: the issuer pays the holder's Laso Base deposit address, and Laso credits the account balance, usually within a minute of the payout. Pass it (a 0x Base wallet you control) to pay that wallet instead.
+`amount` is required: dollars, \$2 to \$10,000, and no more than `withdrawable` from `GET /get-card-deposit-address`. That is the issuer's exact ceiling for this route, and it can be lower than `balance`: unpaid withdrawals, transfers the issuer has not sent, and its rolling 24-hour limit all count against it. `destination_address` is optional. Omit it to withdraw to the holder's own Laso account balance, the default and the recommended choice: the issuer pays the holder's Laso Base deposit address, and Laso credits the account balance, usually within a minute of the payout. Pass it (a 0x Base wallet you control) to pay that wallet instead.
 
 Response:
 

@@ -3,7 +3,7 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "9f69c16086e4",
+    "x-docs-revision": "da873eb7ae1f",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
@@ -963,6 +963,11 @@
                       "type": "number",
                       "nullable": true,
                       "description": "Dollars currently on the card balance, or `null` when the issuer cannot read it (which is not the same as zero)."
+                    },
+                    "withdrawable": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "The most `POST /withdraw-card-balance` accepts right now, in dollars. Can be lower than `balance`: withdrawals the issuer has not paid, transfers it has not sent, and its rolling 24-hour limit all count against it. `0` when nothing can be withdrawn, `null` when the balance is unreadable."
                     },
                     "note": {
                       "type": "string",
@@ -7283,7 +7288,7 @@
                     "type": "number",
                     "minimum": 2,
                     "maximum": 10000,
-                    "description": "USD to withdraw from the card balance (min \\$2, max \\$10,000)."
+                    "description": "USD to withdraw from the card balance (min \\$2, max \\$10,000), no more than `withdrawable` from `GET /get-card-deposit-address`."
                   },
                   "destination_address": {
                     "type": "string",
