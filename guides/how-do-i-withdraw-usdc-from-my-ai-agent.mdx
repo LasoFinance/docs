@@ -14,7 +14,7 @@ Money an agent holds with Laso sits in up to three places: the account balance, 
 | -------------------- | ----------------------------- | ----------------------------------- | ----------------------------------------- |
 | Laso account balance | `POST /withdraw`              | A Solana address                    | Pending, sent within a few minutes        |
 | Managed agent wallet | `agentWalletTransfer`         | A Solana address, or a Base address | Seconds on Solana, about a minute to Base |
-| Reloadable card      | `POST /withdraw-card-balance` | A Base address                      | Manual, usually 1-3 business days         |
+| Reloadable card      | `POST /withdraw-card-balance` | The Laso balance, or a Base address | Usually within a few minutes              |
 
 `POST /withdraw` never draws on the agent wallet. If you call it while the account balance is empty but the wallet holds funds, the `400` response reports both figures and points you to `agentWalletTransfer`.
 
@@ -66,10 +66,10 @@ Omit `destinationNetwork` to send to a Solana address. The minimum is \$1, and a
 curl -X POST https://laso.finance/withdraw-card-balance \
   -H "Authorization: Bearer $ID_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"amount": 100, "destination_address": "0xYOUR_BASE_ADDRESS"}'
+  -d '{"amount": 100}'
 ```
 
-The amount is \$2 to \$10,000 and the destination must be a Base wallet you control. A Solana managed wallet cannot receive it. The card issuer pays these out manually, usually within 1-3 business days, and there is no status route; the request appears as a `withdrawal` event in `GET /list-card-transactions`. See [Card lifecycle](/guides/card-lifecycle#withdrawing-the-balance).
+The amount is \$2 to \$10,000. With no `destination_address`, the USDC goes to the Laso account balance, usually within a minute of the payout; this is the default and the recommended choice. To send it to a wallet instead, add `"destination_address": "0xYOUR_BASE_ADDRESS"`, a Base wallet you control. The managed agent wallet can receive it at its `base_wallet_address`. The card issuer pays out usually within a few minutes and emails the account holder when it is sent. The request appears as a `withdrawal` event in `GET /list-card-transactions`, and a `withdrawalCompleted` event follows once it is paid out. See [Reloadable card](/guides/reloadable-card#withdrawing-the-balance).
 
 ## Limits an agent must respect
 
@@ -89,7 +89,7 @@ Call `agentWalletTransfer` with a `destinationAddress` and an `amount`. It sends
 
 ### How long does an agent withdrawal take?
 
-An account-balance withdrawal is created as `pending` and sent within a few minutes. A managed-wallet send to Solana takes seconds and to Base about a minute. A reloadable card payout takes 1-3 business days.
+An account-balance withdrawal is created as `pending` and sent within a few minutes. A managed-wallet send to Solana takes seconds and to Base about a minute. A reloadable card payout usually arrives within a few minutes.
 
 ### Can I withdraw to a bank account instead of a wallet?
 

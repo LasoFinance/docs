@@ -26,6 +26,7 @@ Eligibility follows where the user lives and their nationality, not where they s
 | 4. Share identity with the card issuer | `POST /share-card-issuer-identity`, then `POST /submit-card-issuer-identity` | User accepts and confirms details |
 | 5. Fund the card balance               | `GET /fund-card-balance` (paid from the user's wallet)                       | User approves the payment         |
 | 6. Create and read the card            | `POST /create-reloadable-card`, `GET /get-card-data`                         | Your backend                      |
+| 7. Withdraw unspent balance            | `POST /withdraw-card-balance`                                                | User confirms the amount          |
 
 Every route here is free except `GET /fund-card-balance`, whose price is exactly the amount loaded. All of them take the user's Bearer token from step 1.
 
@@ -162,6 +163,24 @@ curl -X POST "https://laso.finance/create-reloadable-card" \
 ```
 
 Read the number, expiry, and CVV with `GET /get-card-data?card_id=<id>`. A card created through this route is issued by Laso on the user's behalf, so its details come back directly. Cards are reusable by default and draw on the user's balance until it runs out; top the balance up again with step 5.
+
+## 7. Withdraw unspent balance
+
+When a user wants money back off their card, `POST /withdraw-card-balance` pays it out of the card balance as **USDC on Base**. With only an `amount`, the payout goes to the user's own Laso account balance: the card issuer pays the user's Laso Base deposit address, and Laso credits the account balance, usually within a minute of the payout. This is the default and the recommended choice. To pay a wallet instead, such as the user's wallet in your app, pass `destination_address`, a Base address the user controls. The card issuer has no Solana payout, and the user's card deposit address from `GET /get-card-deposit-address` is not a valid destination.
+
+```bash
+curl -X POST "https://laso.finance/withdraw-card-balance" \
+  -H "Authorization: Bearer $USER_ID_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"amount": 25}'
+```
+
+`amount` is in US dollars, from 2 to 10,000, and no more than the card balance. Withdrawals the card issuer has not paid yet still count against the balance. Show the user the amount, and the full address when you pass one, and have them confirm before you call this, because a payout cannot be recalled once it is sent.
+
+The response has `status: requested`, a `withdrawal_id`, and `destination` (`laso_balance` or `address`) with the `destination_address` that is paid. The card issuer sends the payout usually within a few minutes and emails the user when it is sent. The request appears under `card_events` in `GET /list-card-transactions` with `event_type: withdrawal`, a `withdrawalCompleted` event follows once the issuer has paid it out, and the `balance` from `GET /get-card-deposit-address` drops once it is paid. A refusal answers `400` with a `code` such as `insufficient_card_balance` or `invalid_destination_address`.
+
+Users can also withdraw themselves from the reloadable card page of the Laso dashboard.
 
 ## Notifications
 
