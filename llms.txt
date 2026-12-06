@@ -1,6 +1,6 @@
 # Laso Finance
 
-_Docs version `da873eb7ae1f`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `1ebbf9e182ac`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 > Laso Finance lets people and AI agents spend stablecoins in the real world: single-load and reloadable prepaid cards, gift cards, push-to-card, Venmo and PayPal payouts, and bank payments, all funded with USDC. Agents call a payment-gated x402 HTTP API at https://laso.finance or the same surface as MCP tools; humans use the web dashboard and the mobile app.
 
@@ -74,7 +74,7 @@ An agent working in one area can fetch that area's index instead of this whole f
 - [MCP server card](https://laso.finance/.well-known/mcp/server-card.json): Endpoint, auth, and the full tool list.
 - [Docs MCP server](https://docs.laso.finance/mcp): The credential-free documentation MCP server. Its server card is carried inline in the AI catalog below.
 - [MCP Registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/finance.laso%2Flaso-finance/versions/latest): `finance.laso/laso-finance` in the official MCP Registry, domain-verified against laso.finance.
-- [Smithery listing](https://smithery.ai/servers/laso/laso-finance): `laso/laso-finance` on Smithery.
+- [Glama listing](https://glama.ai/mcp/connectors/finance.laso/laso-finance): The Laso Finance MCP connector on Glama.
 - [Agent Skills index](https://laso.finance/.well-known/agent-skills/index.json): Published skills with content digests.
 - [AI catalog](https://laso.finance/.well-known/ai-catalog.json): Agentic Resource Discovery manifest of every agent-facing artifact on this host.
 - [API catalog](https://laso.finance/.well-known/api-catalog): RFC 9727 linkset for the API and the MCP server.
