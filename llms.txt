@@ -1,6 +1,6 @@
 # Laso Finance
 
-_Docs version `1ebbf9e182ac`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `e3cd971ecb51`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 > Laso Finance lets people and AI agents spend stablecoins in the real world: single-load and reloadable prepaid cards, gift cards, push-to-card, Venmo and PayPal payouts, and bank payments, all funded with USDC. Agents call a payment-gated x402 HTTP API at https://laso.finance or the same surface as MCP tools; humans use the web dashboard and the mobile app.
 
@@ -96,7 +96,7 @@ An agent working in one area can fetch that area's index instead of this whole f
 
 ## Company
 
-- [About](https://laso.finance/about): Texas-based, founded March 2023, registered with FinCEN as a Money Services Business.
+- [About](https://laso.finance/about): Based in Covina, California, founded March 2023, registered with FinCEN as a Money Services Business.
 - [Help center](https://help.laso.finance): FAQs, guides, and troubleshooting.
 - [Contact](https://laso.finance/contact): support@laso.finance for people, agents+support@laso.finance for agents, security@laso.finance for security reports.
 - [Roadmap](https://laso.finance/roadmap) and [Changelog](https://laso.finance/changelog): What is coming and what shipped.
