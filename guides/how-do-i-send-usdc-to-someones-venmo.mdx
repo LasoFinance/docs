@@ -1,0 +1,122 @@
+---
+title: "How do I send USDC to someone's Venmo?"
+sidebarTitle: "Send USDC to Venmo"
+description: "Send USDC to a Venmo or PayPal account with Laso: pay in USDC on Solana or Base, and the recipient gets dollars in Venmo, usually within minutes. $5 to $1,000 per payment, 4.9% fee with a $1.50 minimum."
+---
+
+# How do I send USDC to someone's Venmo?
+
+Venmo accounts receive dollars, so the USDC has to be converted on the way. Laso does that in one step: you pay in USDC on Solana or Base, and Laso sends dollars to the recipient's Venmo account using their 10-digit US phone number. Each payment is \$5 to \$1,000, the fee is 4.9% with a \$1.50 minimum, and the payout usually lands within minutes.
+
+You can do it by hand on the web at [laso.finance/venmo](https://laso.finance/venmo), or from code and AI agents with `GET /send-payment`. The same call sends to PayPal with `platform=paypal` and the recipient's PayPal email.
+
+## What it costs
+
+The fee is added on top, so the recipient gets the exact amount you send. These are the API prices from `GET https://laso.finance/get-pricing`. The web page shows the total, including any running fee promotion, before you confirm.
+
+| Recipient gets | Fee    | You pay in USDC |
+| -------------- | ------ | --------------- |
+| \$5            | \$1.50 | 6.50            |
+| \$25           | \$1.50 | 26.50           |
+| \$100          | \$4.90 | 104.90          |
+| \$1,000        | \$49   | 1,049           |
+
+The formula is `max(amount × 1.049, amount + 1.50)`. Below about \$30.61 the \$1.50 minimum applies.
+
+## Send it from the web
+
+1. Sign in at [laso.finance](https://laso.finance) and deposit USDC to your Laso account balance.
+2. Open [laso.finance/venmo](https://laso.finance/venmo) and enter the recipient's phone number, first and last name, and the amount.
+3. Complete the one-time identity check the first time you send. Later payments go straight through.
+4. Confirm the total, which includes the fee.
+
+The page lists each payment and its status, and remembers people you have paid before.
+
+## Send it from code
+
+`GET /send-payment` is an [x402](/guides/how-x402-works) route: the request itself carries the USDC payment, so there is no API key to set up. The first call without a payment header returns `402` with the exact USDC price for that request.
+
+```bash
+curl "https://laso.finance/send-payment?platform=venmo&amount=25&recipient_id=5551234567&recipient_first_name=Jane&recipient_last_name=Doe" \
+  -H "X-Payment: <x402-payment-header>"
+```
+
+| Parameter              | Value                                                                |
+| ---------------------- | -------------------------------------------------------------------- |
+| `platform`             | `venmo` (or `paypal`)                                                |
+| `amount`               | Dollars the recipient gets, from 5 to 1000                           |
+| `recipient_id`         | Venmo: the recipient's 10-digit US phone number. PayPal: their email |
+| `recipient_first_name` | Recipient's first name, English letters A to Z only. Required        |
+| `recipient_last_name`  | Recipient's last name, English letters A to Z only. Required         |
+| `recipient_email`      | PayPal only, optional. Defaults to `recipient_id`. Ignored for Venmo |
+
+A dispatched payout answers `202 Accepted` with a `payment_id` and a `status_url`. The 202 means the payout was accepted. To know it arrived, call the free `GET /get-payment-status` with the `id_token` from the response's `auth` object until `state` is `complete`:
+
+```bash
+curl "https://laso.finance/get-payment-status?payment_id=PAYMENT_ID" \
+  -H "Authorization: Bearer $ID_TOKEN"
+```
+
+`state` moves through `queued`, `awaiting-funding` and `in-process` to `complete`. A `failed` or `cancelled` payout credits the debited amount back to your Laso balance.
+
+### From an AI agent with a managed wallet
+
+An agent with a [managed Laso wallet](/guides/managed-agent-wallet) does not build the x402 header. It calls `agentX402Pay` with the route and the same parameters, and the owner's spend limits apply:
+
+```bash
+curl -X POST https://laso.finance/agentX402Pay \
+  -H "Authorization: Bearer $ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{
+    "userId":"usr_...",
+    "route":"send-payment",
+    "params":{
+      "platform":"venmo",
+      "amount":25,
+      "recipient_id":"5551234567",
+      "recipient_first_name":"Jane",
+      "recipient_last_name":"Doe"
+    }
+  }}'
+```
+
+## Identity verification
+
+The account that pays must complete identity verification once before its first Venmo or PayPal payout. Check it for free with `GET /get-kyc-status`. If the account is not verified, `/send-payment` sends nothing and answers `200` with `kyc_required: true` and a `kyc_url`. The USDC you paid is credited to your Laso balance, so you can verify and call again, or get it back with `POST /withdraw`. An agent hands the `kyc_url` to its human, because the account owner fills in the identity form.
+
+## Other ways to do it
+
+- **Sell the USDC on an exchange, then pay from your own Venmo.** This works if you already have a Venmo account linked to a bank account that can receive the exchange withdrawal. It takes two transfers and usually a day or more for the bank leg.
+- **PayPal USD inside Venmo.** Venmo supports PayPal's own stablecoin, PYUSD, for transfers between Venmo and PayPal users ([PayPal announcement](https://newsroom.paypal-corp.com/2023-09-20-PayPal-USD-is-now-available-on-Venmo)). It fits when both people already hold PYUSD in Venmo.
+- **PayPal Payouts to Venmo.** Businesses with a PayPal business account can send payouts to Venmo recipients through the PayPal Payouts API, funded from that account's balance ([PayPal docs](https://developer.paypal.com/docs/payouts/standard/payouts-to-venmo)). It fits a company already paying out in dollars at volume.
+
+Laso fits when the money starts as USDC in a wallet, or when an AI agent is the one sending it.
+
+## FAQ
+
+### Can I send USDC directly to a Venmo account?
+
+Venmo accounts take dollars, so the USDC has to be converted first. Laso takes USDC on Solana or Base and pays the recipient in dollars on Venmo in one request.
+
+### How long does a USDC to Venmo payment take?
+
+Once dispatched, Venmo and PayPal payouts usually complete within minutes. A payout in `awaiting-funding` is usually sent by the next business day.
+
+### What do I need from the person I am paying?
+
+Their 10-digit US Venmo phone number and their first and last name. For PayPal, their PayPal email and their name.
+
+### Can my AI agent pay someone on Venmo?
+
+Yes. The agent calls `GET /send-payment` with its own x402 client, or `agentX402Pay` from a managed wallet, and the owner's per-payment and 24-hour limits cap what it can send. See [Pay a freelancer or contractor](/guides/how-do-i-let-my-ai-agent-pay-a-freelancer-or-contractor) for resolving a name to a saved recipient.
+
+### Can I send USDC to someone's PayPal the same way?
+
+Yes. Use `platform=paypal` and put the recipient's PayPal email in `recipient_id`. Amounts, fees and identity verification are the same as for Venmo.
+
+## Related
+
+- [Send a payment via Venmo or PayPal](/guides/send-payment)
+- [API reference: send-payment](/api-reference/send-a-payment-via-venmo-or-paypal)
+- [Send money to a debit card](/guides/push-to-card)
+- [Fund an AI agent with USDC](/guides/how-do-i-fund-my-ai-agent-with-usdc)
