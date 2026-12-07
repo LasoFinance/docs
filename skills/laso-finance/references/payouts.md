@@ -12,6 +12,19 @@ Supported currencies:
 - `EUR` — Eurozone debit cards
 - `GBP` — U.K. debit cards
 
+**A currency can be paused.** While our payout provider has transfers in one
+currency out of service, this route answers `503` with
+`code: "card_unavailable"` before asking for payment, so nothing is charged.
+Retrying that currency will not help until it is restored. Send one of the
+other supported currencies instead, or check back later.
+
+```json
+{
+  "error": "Transfers in this currency are paused while our payout provider restores them. Please check back later. Nothing was charged.",
+  "code": "card_unavailable"
+}
+```
+
 Returns a `redemption_url` that must be opened to complete the transfer. The form requires multiple steps:
 
 1. Sender name

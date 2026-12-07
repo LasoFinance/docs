@@ -15,7 +15,7 @@ metadata:
 
 # Laso Finance
 
-_Docs version `a8aed1be2363`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `89210f9964c5`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 Connect once, then load only the reference for the requested task. Setup does
 not require a purchase, a deposit, or reading the full API specification.
@@ -204,6 +204,12 @@ the tool schema or task reference does not answer the question.
   `code: "card_unavailable"`, and nothing is charged. Retrying will not help
   until they are back; order an international card with `/order-intl-card`
   instead if that works for your human.
+- When push-to-card transfers in a currency are paused, `/get-push-to-card`
+  answers `503` with the same `code: "card_unavailable"` before asking for
+  payment, so nothing is charged. Retrying that currency will not help until
+  it is restored; send one of the other supported currencies instead. The
+  `error` string names the currency pause, which is how to tell it from the
+  card case above.
 - **Pick the card by how the merchant bills.** Ad platforms (Google, Meta,
   Reddit and the like), AI and inference providers, subscriptions, and any
   merchant that keeps a card on file and charges it after use need the
