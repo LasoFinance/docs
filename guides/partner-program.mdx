@@ -1,0 +1,88 @@
+---
+title: "Partner program"
+sidebarTitle: "Partner program"
+description: "For wallet apps and platforms with many users on Laso Finance. Keep every fee your users pay on prepaid card orders, add your own fee if you choose, get paid every three days, and follow your users' activity in a dedicated dashboard."
+---
+
+The partner program is for a company whose users each hold their own Laso account through its product: a wallet app, an agent platform, or any service that orders cards for its users over the API. Members pay a flat monthly fee and earn the card fees their users are charged.
+
+## Who it fits
+
+The program fits a platform that signs for each user's wallet and places orders on that user's behalf. If you have not built that integration yet, start with the [wallet provider guide](/guides/wallet-providers).
+
+Every end user needs their own Laso account. The first paid request from a wallet creates that wallet's account, and `GET /auth` with a `SIGN-IN-WITH-X` header returns its credentials for free (see [authentication](/guides/authentication)). One account per user keeps cards and balances separate, and it keeps you clear of the rate limits that apply when one account makes requests for many people.
+
+## How your users are recorded
+
+Send an `X-Laso-Partner` header on every request. Its value is the partner id you receive during onboarding. When a request from a new wallet creates an account, that account is recorded as one of your users and appears in your dashboard.
+
+```http
+GET /get-card?amount=25 HTTP/1.1
+Host: laso.finance
+X-Laso-Partner: your-partner-id
+PAYMENT-SIGNATURE: ...
+```
+
+The same header also marks each order as yours. Card orders that carry it earn you the fees described below, and orders without it are priced and recorded as standard orders.
+
+## Pricing
+
+Membership costs \$2,000 per 30-day billing cycle. You pay from the Billing page of your dashboard by card, US bank transfer, or stablecoins, and the same page holds your invoices and payment method.
+
+While your membership is active:
+
+- **You keep every fee your users pay** on USA and international prepaid card orders placed with your header. The USA card has no standard fee. The international card carries the standard fee listed at [laso.finance/pricing](https://laso.finance/pricing), currently 3.8%, and that fee is yours.
+- **You may add your own fee** on top of the standard price, set separately for each card product. It can be any rate from 0% upward, and 0% means you add nothing. You can change it at any time from the Fees page, and a new rate applies to new orders within a minute.
+
+Your fee is added to the price in the 402 challenge, so the total your user's wallet signs already includes it. For example, with a 2% fee on the USA card, a \$100 card costs \$102.00. With a 2% fee on the international card, a \$100 card costs \$103.80 at the standard fee plus \$2.00 of your fee, \$105.80 in total. The response to an international order reports this total as `charged_usd_amount`.
+
+## Earnings and payouts
+
+An order earns you its fees once the card is issued:
+
+- A USA card order earns as soon as the card is ordered.
+- An international card order is queued first and earns when the card is issued, usually within 24 hours.
+- An order that is cancelled before it is issued earns nothing, and its full charge, including your fee, goes back to the user.
+
+Laso pays out every three days. Each payout covers the orders issued since the previous payout and is added to the Laso account balance of the teammate you choose as your payout account. From there it can be withdrawn as USDC like any other balance. The Payouts page lists every period with its order count and amount, including periods with nothing to pay.
+
+## The dashboard
+
+Your dashboard is at [laso.finance/partner](https://laso.finance/partner). Sign in with your Laso account to open it.
+
+| Page     | What it shows                                                                                                                             |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview | Users, active users, orders, spend and earnings over the last 30 days, earnings waiting for the next payout, and the date of that payout. |
+| Users    | Every account created through your integration, with its balance, deposits, orders, spend, and what you earned from it.                   |
+| User     | One user's deposits, withdrawals, card orders, and card purchases. Card numbers and security codes are never shown.                       |
+| Orders   | Every card order placed with your header, with the on-card amount, the total charged, your fee, your earnings, and the order's status.    |
+| Payouts  | Each three-day payout period, its amount, and the account it was paid to.                                                                 |
+| Billing  | Membership status, the current billing cycle, invoices, and the link to manage your payment method.                                       |
+| Fees     | Your fee for each card product and the history of every change.                                                                           |
+| Team     | Teammates, their roles, pending invites, and the payout account.                                                                          |
+
+## Teammates
+
+Teammates use ordinary Laso accounts, so there is no separate partner login. To add one, create an invite link on the Team page and send it to them. They open the link, sign in or sign up the same way any Laso user does, and accept. Each link works once and expires after seven days.
+
+Each teammate has one of three roles:
+
+| Role   | Can do                                                                                                 |
+| ------ | ------------------------------------------------------------------------------------------------------ |
+| Owner  | Everything. Set when your account is created. To change the owner, contact Laso.                       |
+| Admin  | Everything the owner can, except removing or changing the owner: billing, fees, payouts, and the team. |
+| Viewer | Reads every page of the dashboard and changes nothing.                                                 |
+
+Any teammate except the owner can leave the team from the Team page. If the teammate who receives payouts is removed, payouts go to the owner until you choose someone else.
+
+## If billing lapses
+
+If a payment fails or the membership is cancelled, new orders return to standard pricing: your fee is no longer added, and Laso keeps its standard fee. Earnings from orders placed while the membership was active are still paid out on the normal schedule. Paying the outstanding invoice from the Billing page turns partner pricing back on for new orders.
+
+## Getting started
+
+1. Email [support@laso.finance](mailto:support@laso.finance) with your company name and the Laso account of the person who will own the partner account. That person signs up at [laso.finance](https://laso.finance) first, like any user.
+2. Laso creates your partner account and sends your partner id. If you already send an `X-Laso-Partner` header, your existing id is kept and the users already attributed to you appear in the dashboard.
+3. Start your membership from the Billing page.
+4. Set your fees and invite your team.
+5. Send the header on every request, and check the Orders page after your first test order. The USA card has a \$5 minimum, so an end-to-end test costs a few dollars.

@@ -79,6 +79,7 @@
             "group": "Integrations",
             "pages": [
               "guides/wallet-providers",
+              "guides/partner-program",
               "guides/partner-card-issuing",
               "frameworks/claude-code",
               "guides/locus-x402-setup",
