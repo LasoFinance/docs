@@ -1,0 +1,134 @@
+---
+title: "How can an AI agent buy a gift card with USDC?"
+sidebarTitle: "Buy a gift card with USDC"
+description: "An AI agent buys a gift card with USDC through Laso in two HTTP calls: search the catalog for a laso_server_id, then order it, paying in USDC on Base or Solana over x402. The redemption code comes back in the same response. $5 to $9,000 per card."
+---
+
+# How can an AI agent buy a gift card with USDC?
+
+An AI agent buys a gift card with USDC through Laso in two HTTP calls: `GET /search-gift-cards` finds the brand's `laso_server_id`, and `GET /order-gift-card` buys it, paid in USDC on Base or Solana over x402. The redemption code, PIN or link comes back in the same response, so the agent can use the card right away. Cards range from \$5 to \$9,000 and the catalog covers 3,000+ brands, across categories such as ecommerce, travel, gaming and streaming.
+
+The agent needs only a wallet holding USDC. It needs no merchant account, no API key and no ETH or SOL for gas, because an x402 payment is a signed USDC authorization that the facilitator submits on chain.
+
+## What it costs
+
+The USDC price is the card's face value converted to US dollars, plus the product fee. `GET https://laso.finance/get-pricing` lists the standard gift card fee as 4.8% with no minimum fee, and notes that individual brands can cost more or less, and some have no fee. The `402` response to an unpaid request carries the exact price for that card.
+
+For example, on December 9, 2026 an unpaid request for a \$50 Amazon card returned a `402` quoting 51.40 USDC on Base. Asking for the quote is free:
+
+```bash
+curl -i "https://laso.finance/order-gift-card?amount=50&laso_server_id=amazon&country=US"
+```
+
+`amount` is in the brand's own currency. A 25 GBP card is priced at 25 pounds converted to dollars plus the fee, and the \$5 minimum and \$9,000 maximum apply to that dollar value.
+
+## Buy one from code
+
+This TypeScript example signs in with the agent's wallet, finds the card, and orders it. It uses `@x402/fetch` for the payment and `@x402/extensions/sign-in-with-x` for the free Bearer token that search needs.
+
+```typescript
+import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
+import { registerExactEvmScheme } from "@x402/evm/exact/client";
+import { wrapFetchWithSIWx } from "@x402/extensions/sign-in-with-x";
+import { privateKeyToAccount } from "viem/accounts";
+
+const account = privateKeyToAccount(process.env.WALLET_PRIVATE_KEY);
+
+// 1. Free sign-in with the wallet, for a Bearer token.
+const siwxFetch = wrapFetchWithSIWx(fetch, account);
+const { auth } = await (await siwxFetch("https://laso.finance/auth")).json();
+
+// 2. Find the product and its allowed amounts.
+const search = await fetch(
+  "https://laso.finance/search-gift-cards?q=amazon&country=US",
+  { headers: { Authorization: `Bearer ${auth.id_token}` } }
+);
+const { gift_cards } = await search.json();
+const card = gift_cards[0]; // { laso_server_id, currency, min, max, increment, denominations }
+
+// 3. Order it. The x402 client reads the 402, signs the USDC payment, and retries.
+const client = new x402Client();
+registerExactEvmScheme(client, { signer: account });
+const payFetch = wrapFetchWithPayment(fetch, client);
+
+const order = await payFetch(
+  `https://laso.finance/order-gift-card?amount=50&laso_server_id=${card.laso_server_id}&country=US`
+);
+const { gift_card } = await order.json();
+console.log(
+  gift_card.redemption_code,
+  gift_card.pin_code,
+  gift_card.redemption_url
+);
+```
+
+Before ordering, check the amount against the product's `min`, `max` and `increment`. When `denominations` is set, only those exact values can be ordered. A `laso_server_id` that is not in the catalog returns `404` with `code: "unknown_laso_server_id"` before any price is quoted, so nothing is charged.
+
+The response's `gift_card` object has `card_id`, `laso_server_id`, `amount`, `currency`, `country`, `redemption_code`, `pin_code`, `redemption_url`, `status` and `timestamp`. Brands return different combinations of the three redemption fields, so read all of them. The full parameter list is in [Order a gift card](/guides/order-gift-card) and the [API reference](/api-reference/order-a-gift-card).
+
+## From a managed Laso wallet
+
+An agent with a [managed Laso wallet](/guides/managed-agent-wallet) holds no private key. It calls `agentX402Pay` with `route: "order-gift-card"` and the same parameters, and Laso signs the payment from the wallet's USDC:
+
+```bash
+curl -X POST https://laso.finance/agentX402Pay \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{
+    "userId":"usr_...",
+    "route":"order-gift-card",
+    "params":{"amount":50,"laso_server_id":"amazon","country":"US"}
+  }}'
+```
+
+The owner's per-payment and 24-hour limits apply to every purchase, so the agent cannot spend more than the owner allowed. See [Spend limits](/guides/managed-wallet-spend-limit).
+
+## Keep the agent within a budget
+
+- **Read the quote first.** An unpaid request returns the exact USDC total in the `402` at no charge, and the agent can refuse anything over its budget. [What x402 payments cost](/guides/how-much-does-it-cost-to-let-an-ai-agent-pay-with-x402) has a quote-checking function.
+- **Fund only what it should spend.** A wallet holding 60 USDC cannot buy more than 60 USDC of cards.
+- **Use a managed wallet** when you want limits enforced on the server and every purchase listed in the owner's activity feed.
+
+## Other ways to do it
+
+- **Bitrefill's MCP server.** Bitrefill offers an MCP server that lets an agent search its catalog, buy gift cards and retrieve redemption codes. It needs a Bitrefill account, connected by OAuth or an API key, and pays from crypto (including USDC on several networks) or the account balance ([Bitrefill docs](https://docs.bitrefill.com/docs/ecommerce-mcp)). It fits if you already hold a Bitrefill account and want a chat-based MCP flow.
+- **GOAT Network AgentKit.** GOAT's AgentKit has a gift card action paid over x402 in USDC or USDT, with USDC on Base ([GOAT docs](https://docs.goat.network/docs/agents/agent-kit/giftcard)). It fits agents already built on GOAT AgentKit.
+- **Brand programs such as the Amazon Incentives API.** These issue codes for one brand from a prepaid business balance in dollars, not USDC ([Amazon docs](https://developer.amazon.com/docs/incentives-api/incentives-api)). They fit a business sending rewards at volume.
+
+Laso fits when the agent pays from its own wallet per request, with no account to set up, and needs many brands behind one API.
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Can my AI agent buy an Amazon gift card with USDC?">
+    Yes. Search with `q=amazon` to get the `laso_server_id` (`amazon` in every
+    country, with the region chosen by `country`), then call `GET
+    /order-gift-card` with the amount. The code is in the response.
+  </Accordion>
+  <Accordion title="Which networks can the agent pay from?">
+    USDC on Base or USDC on Solana mainnet. The `402` challenge lists both, and
+    the agent's x402 client picks the one its wallet holds.
+  </Accordion>
+  <Accordion title="How long does it take to get the gift card code?">
+    The code, PIN or redemption link is returned in the order response itself.
+    There is no polling step.
+  </Accordion>
+  <Accordion title="What happens if the order fails after the agent pays?">
+    An x402 payment settles only after the route answers successfully, so a
+    request that returns an error charges nothing and the USDC stays in the
+    wallet.
+  </Accordion>
+  <Accordion title="Can an AI agent buy gift cards in other countries or currencies?">
+    Yes. Filter the catalog with `country` and `currency`, and pass `amount` in
+    the product's own currency. The USDC price is converted at the current
+    exchange rate.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- [Order a gift card from the Laso catalog](/guides/order-gift-card)
+- [API reference: order-gift-card](/api-reference/order-a-gift-card)
+- [How x402 works](/guides/how-x402-works)
+- [Fund an AI agent with USDC](/guides/how-do-i-fund-my-ai-agent-with-usdc)
+- [What x402 payments cost an agent](/guides/how-much-does-it-cost-to-let-an-ai-agent-pay-with-x402)
