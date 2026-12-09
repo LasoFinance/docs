@@ -1,10 +1,25 @@
 ---
 title: "Partner program"
 sidebarTitle: "Partner program"
-description: "For wallet apps and platforms with many users on Laso Finance. Keep every fee your users pay on prepaid card orders, add your own fee if you choose, get paid every three days, and follow your users' activity in a dedicated dashboard."
+description: "For wallet apps and platforms with many users on Laso Finance. Partners get a partner id and a dashboard of their users' activity for free. Premier Partners also keep every fee their users pay on prepaid card orders, add their own fee if they choose, and get paid every three days."
 ---
 
-The partner program is for a company whose users each hold their own Laso account through its product: a wallet app, an agent platform, or any service that orders cards for its users over the API. Members pay a flat monthly fee and earn the card fees their users are charged.
+The partner program is for a company whose users each hold their own Laso account through its product: a wallet app, an agent platform, or any service that orders cards for its users over the API.
+
+## Partner levels
+
+There are two levels. Every partner starts as a Partner and can upgrade to Premier Partner from the Billing page of the dashboard.
+
+|                                                      | Partner | Premier Partner     |
+| ---------------------------------------------------- | ------- | ------------------- |
+| Partner id, with your users recorded as yours        | Yes     | Yes                 |
+| Server addresses exempt from the daily account limit | Yes     | Yes                 |
+| Dashboard of your users and their activity           | Yes     | Yes                 |
+| Keep the fees your users pay on prepaid card orders  | No      | Yes                 |
+| Add your own fee on top                              | No      | Yes                 |
+| Payouts every three days                             | No      | Yes                 |
+| Priority support and a direct line to the founder    | No      | Yes                 |
+| Price                                                | Free    | \$2,000 per 30 days |
 
 ## Who it fits
 
@@ -25,11 +40,15 @@ PAYMENT-SIGNATURE: ...
 
 The same header also marks each order as yours. Card orders that carry it earn you the fees described below, and orders without it are priced and recorded as standard orders.
 
-## Pricing
+## Accounts created from your servers
 
-Membership costs \$2,000 per 30-day billing cycle. You pay from the Billing page of your dashboard by card, US bank transfer, or stablecoins, and the same page holds your invoices and payment method.
+Laso limits how many accounts one IP address can create each day. If your backend signs your users in from its own servers, give Laso the IP addresses or ranges those servers call from. `GET /auth` requests from those addresses that carry your partner id are exempt from the limit. Your header alone does not lift it, since anyone can copy a header.
 
-While your membership is active:
+## Premier Partner pricing
+
+Premier Partner costs \$2,000 per 30-day billing cycle. You pay from the Billing page of your dashboard by card, US bank transfer, or stablecoins, and the same page holds your invoices and payment method.
+
+While Premier Partner is active:
 
 - **You keep every fee your users pay** on USA and international prepaid card orders placed with your header. The USA card has no standard fee. The international card carries the standard fee listed at [laso.finance/pricing](https://laso.finance/pricing), currently 3.8%, and that fee is yours.
 - **You may add your own fee** on top of the standard price, set separately for each card product. It can be any rate from 0% upward, and 0% means you add nothing. You can change it at any time from the Fees page, and a new rate applies to new orders within a minute.
@@ -38,7 +57,7 @@ Your fee is added to the price in the 402 challenge, so the total your user's wa
 
 ## Earnings and payouts
 
-An order earns you its fees once the card is issued:
+Earnings apply to Premier Partners. An order earns you its fees once the card is issued:
 
 - A USA card order earns as soon as the card is ordered.
 - An international card order is queued first and earns when the card is issued, usually within 24 hours.
@@ -57,7 +76,7 @@ Your dashboard is at [laso.finance/partner](https://laso.finance/partner). Sign 
 | User     | One user's deposits, withdrawals, card orders, and card purchases. Card numbers and security codes are never shown.                       |
 | Orders   | Every card order placed with your header, with the on-card amount, the total charged, your fee, your earnings, and the order's status.    |
 | Payouts  | Each three-day payout period, its amount, and the account it was paid to.                                                                 |
-| Billing  | Membership status, the current billing cycle, invoices, and the link to manage your payment method.                                       |
+| Billing  | Your level, the current Premier Partner billing cycle, invoices, and the link to manage your payment method.                              |
 | Fees     | Your fee for each card product and the history of every change.                                                                           |
 | Team     | Teammates, their roles, pending invites, and the payout account.                                                                          |
 
@@ -77,12 +96,12 @@ Any teammate except the owner can leave the team from the Team page. If the team
 
 ## If billing lapses
 
-If a payment fails or the membership is cancelled, new orders return to standard pricing: your fee is no longer added, and Laso keeps its standard fee. Earnings from orders placed while the membership was active are still paid out on the normal schedule. Paying the outstanding invoice from the Billing page turns partner pricing back on for new orders.
+If a payment fails or Premier Partner is cancelled, your account returns to the Partner level and new orders return to standard pricing: your fee is no longer added, and Laso keeps its standard fee. Earnings from orders placed while Premier Partner was active are still paid out on the normal schedule. Paying the outstanding invoice from the Billing page turns partner pricing back on for new orders.
 
 ## Getting started
 
 1. Email [support@laso.finance](mailto:support@laso.finance) with your company name and the Laso account of the person who will own the partner account. That person signs up at [laso.finance](https://laso.finance) first, like any user.
-2. Laso creates your partner account and sends your partner id. If you already send an `X-Laso-Partner` header, your existing id is kept and the users already attributed to you appear in the dashboard.
-3. Start your membership from the Billing page.
-4. Set your fees and invite your team.
+2. Laso creates your partner account and sends your partner id. If you already send an `X-Laso-Partner` header, your existing id is kept and the users already attributed to you appear in the dashboard. If your servers create accounts, include their IP addresses.
+3. To become a Premier Partner, upgrade from the Billing page and set your fees.
+4. Invite your team.
 5. Send the header on every request, and check the Orders page after your first test order. The USA card has a \$5 minimum, so an end-to-end test costs a few dollars.
