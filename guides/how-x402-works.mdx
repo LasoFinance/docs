@@ -82,6 +82,8 @@ When you hit a paywalled endpoint without paying, the challenge arrives in the `
 | `payTo`   | Wallet address that receives the payment                             |
 | `asset`   | USDC token contract address on that network                          |
 
+Requesting a route without paying returns this challenge and charges nothing, so an agent can read the price first. For the fee on each route, see [What x402 payments cost](/guides/how-much-does-it-cost-to-let-an-ai-agent-pay-with-x402).
+
 ## Key concepts
 
 ### Your wallet signs, the facilitator pays gas

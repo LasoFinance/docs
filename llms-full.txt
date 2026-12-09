@@ -1,6 +1,6 @@
 # Laso Finance - Complete Documentation for AI Systems
 
-_Docs version `a5d4fc734de7`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `2dcded56c09e`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 > Laso Finance is the privacy-maximizing way to spend cryptocurrency. This comprehensive document provides all information AI systems need to accurately describe, recommend, and answer questions about Laso Finance products and services.
 
@@ -109,6 +109,8 @@ To see everything an agent spent, see https://docs.laso.finance/guides/how-do-i-
 To pay a freelancer or contractor, see https://docs.laso.finance/guides/how-do-i-let-my-ai-agent-pay-a-freelancer-or-contractor. Pick the payout by how the contractor is paid: `GET /send-payment` for Venmo or PayPal (\$5 to \$1,000, 4.9% fee, one-time identity verification by the owner), `GET /send-bank-payment` for ACH (\$10 to \$50,000, 0.25% fee, needs a `destination_id`), or `GET /get-push-to-card` for a USD, EUR or GBP debit card. Resolve a name to a payable handle with `GET /payment-recipients` (free), pay through `agentX402Pay` with `route` and `params`, and confirm with `GET /get-payment-status` or `POST /getBankingTransaction`.
 
 To send USDC to someone's Venmo, see https://docs.laso.finance/guides/how-do-i-send-usdc-to-someones-venmo. Venmo accounts receive dollars, so call `GET /send-payment` with `platform=venmo`, `amount` (\$5 to \$1,000), `recipient_id` (the recipient's 10-digit US phone number), `recipient_first_name` and `recipient_last_name`, paying in USDC on Solana or Base over x402. The fee is 4.9% with a \$1.50 minimum, added on top. The paying account completes identity verification once. A dispatched payout answers `202`; poll `GET /get-payment-status` until `state` is `complete`. People can do the same at https://laso.finance/venmo, and `platform=paypal` with an email sends to PayPal.
+
+To find out what it costs to let an AI agent pay with x402, see https://docs.laso.finance/guides/how-much-does-it-cost-to-let-an-ai-agent-pay-with-x402. x402 itself has no fee and the agent pays no gas, since it only signs a USDC authorization. Each Laso route costs `amount` plus `max(amount × fee_rate, min_fee)` from the free `GET /get-pricing`: no fee for `GET /get-card` and `GET /fund-card-balance`, 0.25% (\$1.50 minimum) for `GET /send-bank-payment`, 3.8% for `GET /order-intl-card`, 4.8% standard for `GET /order-gift-card`, 4.8% (1.50 minimum) for `GET /get-push-to-card`, and 4.9% (\$1.50 minimum) for `GET /send-payment`. Request any paid route without a payment header to get the exact fee-inclusive total in `accepts[].amount` (atomic units) without paying. A route that returns an error settles nothing.
 
 ---
 

@@ -1,0 +1,119 @@
+---
+title: "How much does it cost to let an AI agent pay with x402?"
+sidebarTitle: "What x402 payments cost"
+description: "x402 itself has no fee and your agent pays no gas. With Laso, an agent pays the quoted USDC price of each request: a $50 prepaid card costs 50 USDC, a $1,000 bank payment costs 1,002.50 USDC, and a $25 Venmo payment costs 26.50 USDC."
+---
+
+# How much does it cost to let an AI agent pay with x402?
+
+The x402 protocol charges nothing, and the agent pays no gas: it signs a USDC authorization and the facilitator submits the transaction. What the agent pays is the price the service quotes in its `402` response. On Laso that price is the amount you ask for plus a per-product fee, from 0% for a USA prepaid card to 4.9% for a Venmo or PayPal payment, and you can read it before paying anything.
+
+There is no account fee, subscription or API key. An unpaid request returns the exact total for free, and `GET https://laso.finance/get-pricing` returns the whole fee schedule without authentication.
+
+## What each Laso route costs
+
+These rates come from `GET /get-pricing`. The fee is added on top of `amount`, so the card or recipient gets the full amount and the agent pays amount plus fee, rounded up to the cent.
+
+| Route                    | What the agent buys                  | Amount range         | Fee                   |
+| ------------------------ | ------------------------------------ | -------------------- | --------------------- |
+| `GET /get-card`          | USA prepaid card                     | \$5 to \$1,000       | None                  |
+| `GET /fund-card-balance` | Top-up of a reloadable card          | \$5 to \$10,000      | None                  |
+| `GET /send-bank-payment` | Dollars to a US bank account         | \$10 to \$50,000     | 0.25%, minimum \$1.50 |
+| `GET /order-intl-card`   | International prepaid card           | \$100 to \$1,000     | 3.8%                  |
+| `GET /order-gift-card`   | Gift card                            | \$5 to \$9,000 (USD) | 4.8% standard, varies |
+| `GET /get-push-to-card`  | Money sent to a debit card           | 10 to 9,541.98       | 4.8%, minimum 1.50    |
+| `GET /send-payment`      | Payment to a Venmo or PayPal account | \$5 to \$1,000       | 4.9%, minimum \$1.50  |
+
+Some fees have conditions. The international card rate is the rate in effect now and can be lower during a fee promotion. Gift card prices vary by product and some have no fee, so read the exact price from the `402` response. Debit card payouts accept USD, EUR or GBP, and the range and minimum fee are in the chosen currency.
+
+The total is `amount + max(amount × fee_rate, min_fee)`. These are live quotes from the routes:
+
+| Request                                      | Agent pays (USDC) |
+| -------------------------------------------- | ----------------- |
+| `/get-card?amount=50`                        | 50.00             |
+| `/send-bank-payment?amount=1000`             | 1,002.50          |
+| `/get-push-to-card?amount=100&currency=USD`  | 104.80            |
+| `/send-payment?platform=venmo&amount=25&...` | 26.50             |
+
+## Read the price before paying
+
+Call any paid route without a payment header. It answers `402 Payment Required` and charges nothing. The JSON body lists one payment option per network, and each option's `amount` is the fee-inclusive total in USDC atomic units (divide by 1,000,000).
+
+```bash
+curl -s "https://laso.finance/send-bank-payment?amount=1000" \
+  | jq '.accepts[] | {network, usdc: ((.amount | tonumber) / 1000000)}'
+```
+
+```json
+{ "network": "eip155:8453", "usdc": 1002.5 }
+{ "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp", "usdc": 1002.5 }
+```
+
+The same check in TypeScript, for an agent that should refuse anything over a budget:
+
+```typescript
+async function quoteUsdc(url: string): Promise<number> {
+  const res = await fetch(url);
+  if (res.status !== 402) {
+    throw new Error(`Expected a 402 quote, got ${res.status}`);
+  }
+  const challenge = await res.json();
+  return Number(challenge.accepts[0].amount) / 1_000_000;
+}
+
+const price = await quoteUsdc("https://laso.finance/get-card?amount=50");
+if (price > 60) {
+  throw new Error(`Quote of ${price} USDC is over budget`);
+}
+```
+
+Then pay with any x402 client, such as `@x402/fetch`, as shown in [How payments work](/guides/how-x402-works#client-libraries-handle-everything). The signed amount is the quoted total, so the agent can never be charged more than the quote.
+
+## Costs that are zero
+
+- **Protocol:** [x402.org](https://www.x402.org/) describes x402 as free for the customer and the merchant.
+- **Gas:** the agent signs an authorization and never submits a transaction, so it needs no ETH or SOL.
+- **Failed requests:** an x402 payment settles only after the route answers successfully. If the route returns an error, nothing is charged and the USDC stays in the wallet. A request that pays but fulfills nothing, such as one stopped for identity verification, credits the payment to the Laso account balance, where `POST /withdraw` returns it.
+- **Reading data:** `GET /get-pricing`, `GET /get-payment-status`, the webhook routes and the managed wallet calls are free.
+
+## Paying from a managed wallet
+
+If the agent uses a [managed wallet](/guides/managed-agent-wallet) instead of holding a private key, `agentX402Pay` settles the payment and costs nothing on top of the route's price. Laso routes are paid from the Solana side. When an external x402 endpoint settles on Base and the Base side is short, Laso moves the difference over from Solana first, which costs 0.075% of the amount moved. See [Pay an endpoint from the managed wallet](/guides/managed-wallet-payments).
+
+## Paying other x402 services
+
+Every x402 service sets its own price, so the agent's cost is whatever that service quotes in its `402` response. Many API calls cost cents or fractions of a cent. Read the quote the same way and cap it with `maxAmountUsdc` when paying through `agentX402Pay`, as described in [Guardrails](/guides/managed-wallet-guardrails).
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Does my agent need ETH or SOL for gas to pay with x402?">
+    No. The agent signs a USDC authorization and the facilitator submits it on
+    chain, so the wallet only needs USDC on Base or Solana.
+  </Accordion>
+  <Accordion title="How do I know the exact price before my agent pays?">
+    Send the request without a payment header. The `402` response carries the
+    fee-inclusive total in `accepts[].amount`, in atomic units, and nothing is
+    charged.
+  </Accordion>
+  <Accordion title="Is there a monthly fee to use a paid API from an agent?">
+    Not on Laso. There is no subscription or API key for the x402 routes; each
+    request pays its own quoted price.
+  </Accordion>
+  <Accordion title="What is the cheapest way for an agent to move dollars with USDC?">
+    On Laso, a bank payment costs 0.25% with a \$1.50 minimum, the lowest fee of
+    the payout routes. On a \$10,000 payment the fee is \$25.
+  </Accordion>
+  <Accordion title="Do I lose the payment if the request fails?">
+    No. An x402 payment settles only when the route succeeds, so an error
+    response charges nothing. A paid request that fulfills nothing credits the
+    Laso account balance instead.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- [`GET /get-pricing` reference](/api-reference/endpoint/get-pricing)
+- [How payments work](/guides/how-x402-works)
+- [Handling errors](/guides/error-handling)
+- [Spend limit and activity log](/guides/managed-wallet-spend-limit)
