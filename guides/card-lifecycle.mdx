@@ -36,7 +36,7 @@ The card has been ordered but the details aren't ready yet. This stage lasts **~
 
 During this time, poll `GET /get-card-data?card_id=X` with your Bearer token every 2-3 seconds (the examples write it as `$LASO_ID_TOKEN`, exported from your saved credentials).
 
-To skip this stage, order with `GET /get-card?amount=X&wait=true` when paying on Base or with MPP. The order request is held open until the details are ready, up to about 40 seconds, and `card` comes back already `"ready"` with `card_details`, in the same shape as `GET /get-card-data`. If the details are not ready in time, or the payment was on Solana (which ignores `wait`), `card` comes back `"pending"` with a top-level `wait_hint`, and you poll as above. Do not order again: the card is already issued and paid for.
+To skip this stage, order with `GET /get-card?amount=X&wait=true`. The order request is held open until the details are ready, up to about 40 seconds, and `card` comes back already `"ready"` with `card_details`, in the same shape as `GET /get-card-data`. If the details are not ready in time, `card` comes back `"pending"` with a top-level `wait_hint`, and you poll as above. Do not order again: the card is already issued and paid for.
 
 ```json
 {

@@ -127,7 +127,7 @@ The limits and the fee are enforced server-side, on the route itself. The 402 ch
 
 ## If it fails
 
-An error response on an x402 payment means nothing settled, so the USDC is still in your wallet. MPP settles before the route runs, so the same error leaves it in your Laso account balance, recoverable with `POST /withdraw`. The `message` in the response says which applies. Fix what the error names and send the request again:
+The payment settles before the route runs, so an error response leaves the USDC in your Laso account balance, recoverable with `POST /withdraw`. Fix what the error names and send the request again:
 
 - **No approved banking profile.** Open one with `createBankingProfile`, which returns a `kycUrl` for your human when identity verification is outstanding. Retry once approved.
 - **The destination is not yours.** A `destination_id` only works on the banking profile that registered it. List yours at `GET /bank-recipients`.

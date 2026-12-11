@@ -24,7 +24,7 @@ Parameters:
 
 - `amount` (required): USD amount to load on the card. Min $5, max $1000.
 - `format` (optional): `json` (default) or `html`. Use `json` for programmatic access, `html` for browser redirect.
-- `wait` (optional): `true` to hold the request open (up to about 40 seconds) until the card details are ready and return them in `card`. Applies to Base and MPP payments with `format=json`. Solana payments ignore it, because a Solana payment must settle within about a minute of signing.
+- `wait` (optional): `true` to hold the request open (up to about 40 seconds) until the card details are ready and return them in `card`. Applies with `format=json`.
 
 ```bash
 curl "https://laso.finance/get-card?amount=50"

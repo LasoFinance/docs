@@ -74,7 +74,7 @@ Response:
 
 **Cost:** Dynamic. The x402 USDC price is the requested `amount` plus a 4.9% fee with a \$1.50 minimum fee.
 
-Send a payout to a Venmo or PayPal recipient. A settled payment is credited to the calling wallet's Laso account balance via the standard deposit webhook; the callable debits the gross amount and dispatches the payout. An error response on an x402 payment means nothing settled, so the USDC is still in your wallet. MPP settles before the route runs, so the same error leaves it in your Laso account balance, recoverable with `POST /withdraw`.
+Send a payout to a Venmo or PayPal recipient. A settled payment is credited to the calling wallet's Laso account balance via the standard deposit webhook; the callable debits the gross amount and dispatches the payout. The payment settles before the route runs, so an error response leaves the USDC in your Laso account balance, recoverable with `POST /withdraw`.
 
 **Asynchronous.** A dispatched payout answers `202 Accepted`, not `200`: the payment is recorded and handed to the payout provider, which settles it afterwards. Poll the returned `status_url` with [GET /get-payment-status](#get-get-payment-status--check-venmo-and-paypal-payout-status) until `state` reaches a terminal value rather than treating the 202 as money received. `status_url` is also returned in the `Location` header.
 
@@ -325,7 +325,7 @@ Response:
 }
 ```
 
-**If it fails**, fix what the error names (usually an unapproved banking profile, or a `destination_id` that is not yours) and retry. An error response on an x402 payment means nothing settled, so the USDC is still in your wallet. MPP settles before the route runs, so the same error leaves it in your Laso account balance, recoverable with `POST /withdraw`.
+**If it fails**, fix what the error names (usually an unapproved banking profile, or a `destination_id` that is not yours) and retry. The payment settles before the route runs, so an error response leaves the USDC in your Laso account balance, recoverable with `POST /withdraw`.
 
 **Next steps:** follow the transfer with `listBankingTransactions` / `getBankingTransaction`, passing the `payout_id` above as the `transactionId`. ACH normally settles in 1-2 business days.
 

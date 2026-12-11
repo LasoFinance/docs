@@ -73,7 +73,7 @@ Then pay with any x402 client, such as `@x402/fetch`, as shown in [How payments 
 
 - **Protocol:** [x402.org](https://www.x402.org/) describes x402 as free for the customer and the merchant.
 - **Gas:** the agent signs an authorization and never submits a transaction, so it needs no ETH or SOL.
-- **Failed requests:** an x402 payment settles only after the route answers successfully. If the route returns an error, nothing is charged and the USDC stays in the wallet. A request that pays but fulfills nothing, such as one stopped for identity verification, credits the payment to the Laso account balance, where `POST /withdraw` returns it.
+- **Failed requests:** a payment settles before the route runs. If the route then returns an error or fulfills nothing, such as a request stopped for identity verification, the payment is credited to the Laso account balance, where `POST /withdraw` returns it. A payment refused at verification or settlement is not charged.
 - **Reading data:** `GET /get-pricing`, `GET /get-payment-status`, the webhook routes and the managed wallet calls are free.
 
 ## Paying from a managed wallet

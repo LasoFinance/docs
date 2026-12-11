@@ -253,7 +253,7 @@ Each signed payment can be sent to a paid route once. Sending the same signed pa
 
 ### 422 / 503 Card unavailable
 
-USA cards are temporarily unavailable from our card provider. `/get-card` answers `503` before asking for payment while ordering is paused, or `422` if the provider refuses the order after you paid. Either way the payment is not settled and nothing is charged. Retrying will not help until USA cards are back. Order an international card with `/order-intl-card` instead.
+USA cards are temporarily unavailable from our card provider. `/get-card` answers `503` before asking for payment while ordering is paused, or `422` if the provider refuses the order after you paid. A `422` leaves the payment in your Laso account balance, recoverable with `POST /withdraw`. Retrying will not help until USA cards are back. Order an international card with `/order-intl-card` instead.
 
 ```json
 {

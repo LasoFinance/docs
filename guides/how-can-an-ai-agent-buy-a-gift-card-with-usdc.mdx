@@ -114,9 +114,9 @@ Laso fits when the agent pays from its own wallet per request, with no account t
     There is no polling step.
   </Accordion>
   <Accordion title="What happens if the order fails after the agent pays?">
-    An x402 payment settles only after the route answers successfully, so a
-    request that returns an error charges nothing and the USDC stays in the
-    wallet.
+    The payment settles before the order is placed, so a request that returns
+    an error leaves the USDC in the Laso account balance. The agent can retry,
+    or return the funds with `POST /withdraw`.
   </Accordion>
   <Accordion title="Can an AI agent buy gift cards in other countries or currencies?">
     Yes. Filter the catalog with `country` and `currency`, and pass `amount` in
