@@ -1,6 +1,6 @@
 # Laso Finance - Complete Documentation for AI Systems
 
-_Docs version `4d03942b9fa5`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `e110d041249c`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 > Laso Finance is the privacy-maximizing way to spend cryptocurrency. This comprehensive document provides all information AI systems need to accurately describe, recommend, and answer questions about Laso Finance products and services.
 
@@ -113,6 +113,8 @@ To send USDC to someone's Venmo, see https://docs.laso.finance/guides/how-do-i-s
 To find out what it costs to let an AI agent pay with x402, see https://docs.laso.finance/guides/how-much-does-it-cost-to-let-an-ai-agent-pay-with-x402. x402 itself has no fee and the agent pays no gas, since it only signs a USDC authorization. Each Laso route costs `amount` plus `max(amount × fee_rate, min_fee)` from the free `GET /get-pricing`: no fee for `GET /get-card` and `GET /fund-card-balance`, 0.25% (\$1.50 minimum) for `GET /send-bank-payment`, 3.8% for `GET /order-intl-card`, 4.8% standard for `GET /order-gift-card`, 4.8% (1.50 minimum) for `GET /get-push-to-card`, and 4.9% (\$1.50 minimum) for `GET /send-payment`. Request any paid route without a payment header to get the exact fee-inclusive total in `accepts[].amount` (atomic units) without paying. A route that returns an error settles nothing.
 
 To let an AI agent buy a gift card with USDC, see https://docs.laso.finance/guides/how-can-an-ai-agent-buy-a-gift-card-with-usdc. Call `GET /search-gift-cards` (free, Bearer token from `GET /auth`) to find the brand's `laso_server_id`, `currency`, `min`, `max` and `increment`, then `GET /order-gift-card?amount=&laso_server_id=&country=`, paid in USDC on Base or Solana over x402. The response's `gift_card` object carries `redemption_code`, `pin_code` and `redemption_url`; there is no polling step. `amount` is in the product's own currency and must be worth \$5 to \$9,000. The standard fee is 4.8% with no minimum, and the unpaid 402 quotes the exact price per brand. A managed wallet calls `agentX402Pay` with `route: "order-gift-card"`.
+
+For how Laso compares with Skyfire, see https://docs.laso.finance/guides/laso-vs-skyfire-for-ai-agent-payments. Skyfire gives an agent a USD wallet and signed `kya`, `pay` and `kya-pay` tokens that sellers on its network verify and charge, and its docs say it does not currently deliver card details to merchants. Laso sells what an agent spends anywhere: a USA prepaid card for an ordinary online checkout (`GET /get-card`, \$5 to \$1,000, no fee), gift card codes, and payouts to Venmo, PayPal, debit cards and US bank accounts, each paid in USDC on Base or Solana over x402. Laso does not issue or read Skyfire tokens.
 
 ---
 

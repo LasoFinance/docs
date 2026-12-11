@@ -1,0 +1,100 @@
+---
+title: "Laso vs Skyfire for AI agent payments (2026)"
+sidebarTitle: "Laso vs Skyfire"
+description: "Laso and Skyfire both let an AI agent pay with money you fund. Skyfire issues signed identity and payment tokens that participating sellers verify and charge. Laso sells what an agent buys at ordinary checkouts: prepaid cards, gift cards, and payouts to Venmo, PayPal, debit cards and bank accounts, paid in USDC over x402."
+---
+
+Laso and Skyfire both let an AI agent pay with money its owner funds, and they cover different jobs. Skyfire gives an agent a verified identity and signed payment tokens that sellers on its network verify and charge, so it fits services that want to know which agent is calling and get paid by it. Laso turns an agent's USDC into things it can spend anywhere: prepaid card numbers for ordinary online checkouts, gift card codes, and payouts to Venmo, PayPal, debit cards and bank accounts, each bought with one x402 request.
+
+_Written by the Laso team. Skyfire facts are taken from Skyfire's public docs and were checked on December 11, 2026. Laso prices come from `GET https://laso.finance/get-pricing` on the same date._
+
+## Side by side
+
+|                                     | Laso                                                                                                                                                                                   | Skyfire                                                                                                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What the agent gets                 | Prepaid card numbers, gift card codes, and payouts, bought per request                                                                                                                 | A wallet with a USD balance, plus signed `kya`, `pay` and `kya-pay` tokens ([Skyfire intro](https://docs.skyfire.xyz/docs/introduction-to-skyfire))             |
+| Where the agent can spend           | US online checkouts that take a prepaid card (an international card covers other countries), 3,000+ gift card brands, Venmo, PayPal, debit cards (USD, EUR, GBP) and US bank accounts  | Sellers that accept and charge Skyfire tokens ([payments and settlement](https://docs.skyfire.xyz/docs/payments-settlement))                                    |
+| Delivers card details to a merchant | Yes. `GET /get-card-data` returns the card number, expiry and CVV                                                                                                                      | "Skyfire does not currently support direct delivery of credit/debit card details to merchants" ([wallet funding](https://docs.skyfire.xyz/docs/wallet-funding)) |
+| Payment protocol                    | x402, USDC on Base or Solana                                                                                                                                                           | Skyfire's own signed tokens, charged by the seller through its Charge Token API                                                                                 |
+| How you fund it                     | USDC on Base or Solana, sent to the agent's wallet                                                                                                                                     | Card payment, USDC on Base, or ACH and wire on a paid subscription ([wallet funding](https://docs.skyfire.xyz/docs/wallet-funding))                             |
+| Account to start                    | None for cards and gift cards: the wallet signs in for free with `GET /auth`. Venmo and PayPal payouts need a one-time identity verification, and bank payments need a banking profile | A Skyfire account and API key (`skyfire-api-key` header in the [MCP docs](https://docs.skyfire.xyz/docs/using-the-skyfire-mcp-server))                          |
+| Agent identity for sellers          | Not offered                                                                                                                                                                            | `kya` tokens prove who the agent represents; verification needs a subscription ([KYA](https://docs.skyfire.xyz/docs/kya))                                       |
+| Spending controls                   | Per-payment limit (default \$1,000) and rolling 24-hour limit (default \$2,500) on a managed wallet, set by the owner                                                                  | Each token carries a maximum amount and expires within 10 seconds to 24 hours ([payments and settlement](https://docs.skyfire.xyz/docs/payments-settlement))    |
+| Published prices                    | 0% on USA prepaid cards (\$5 to \$1,000), 4.8% on gift cards, 4.8% push to card (\$1.50 minimum), 4.9% Venmo and PayPal (\$1.50 minimum), 0.25% bank payments (\$1.50 minimum)         | No pricing page found on Skyfire's site or docs on December 11, 2026                                                                                            |
+| MCP server                          | Yes, see [MCP server](/guides/mcp-server)                                                                                                                                              | Yes, `https://mcp.skyfire.xyz/mcp`                                                                                                                              |
+
+## When Skyfire is the better pick
+
+- **You sell an API or content to agents** and want to know which agent, and which person or company behind it, is calling before you serve it. Skyfire's `kya` and `kya-pay` tokens carry that identity, and Laso has no equivalent.
+- **Your agent mostly buys from services already on Skyfire's network.** Its MCP server has a `find-sellers` tool, and paying a listed seller takes one token.
+- **You want to fund the agent from a card or bank account** without holding USDC first. Skyfire takes card payments for all users and ACH or wire on a paid plan.
+
+## When Laso is the better pick
+
+- **The agent has to pay a merchant that only takes cards.** A Laso USA prepaid card is loaded for the exact checkout total with no fee, and the agent reads the card number and enters it like a person would. For subscriptions, ad platforms and AI providers that bill a card on file, the [reloadable card](/guides/reloadable-card) is topped up from USDC with `GET /fund-card-balance` (no fee, \$5 to \$10,000 per top-up).
+- **The agent has to pay a person.** Laso sends dollars to a Venmo account, a PayPal account, a debit card or a US bank account, paid from USDC.
+- **The agent needs a gift card code** from a large catalog, returned in the same response as the payment.
+- **You want to start buying cards with no account setup.** Any wallet holding USDC on Base or Solana can pay for a prepaid card or gift card over x402, and an unpaid request returns the exact price at no charge.
+
+The two also work together. An agent can hold a Skyfire wallet for sellers on that network and a USDC wallet for Laso purchases.
+
+## Buy a prepaid card for a checkout with Laso
+
+This example pays from a [managed Laso wallet](/guides/managed-agent-wallet), so the agent holds no private key and the owner's spend limits apply. It orders a \$42.50 USA prepaid card and waits for the details:
+
+```bash
+curl -X POST https://laso.finance/agentX402Pay \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{
+    "userId":"usr_...",
+    "route":"get-card",
+    "params":{"amount":42.50}
+  }}'
+```
+
+The response carries the order's `card_id`. Poll for the card until `status` is `ready`, then read `card_details.card_number`, `exp_month`, `exp_year` and `cvv`:
+
+```bash
+curl "https://laso.finance/get-card-data?card_id=$CARD_ID" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+An agent with its own wallet calls `GET https://laso.finance/get-card?amount=42.50&wait=true` with any x402 client instead, and `wait=true` holds the request open until the card details are ready (if they are not ready in time, poll with the returned `card_id`). Check the store first with `GET /search-merchants?q=<store>`, since prepaid cards work at most merchants but not all. See [Order a USA prepaid card](/guides/usa-prepaid-card) and the [API reference](/api-reference/order-a-usa-prepaid-card).
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="What is a good alternative to Skyfire for AI agent payments?">
+    It depends on the job. For paying sellers that verify agent identity,
+    Skyfire is built for it. For card checkouts, gift cards and payouts to
+    people, Laso does that from USDC, and cards and gift cards need no account
+    setup.
+  </Accordion>
+  <Accordion title="Can my AI agent pay at a regular online store without a card on file?">
+    Yes. With Laso the agent orders a USA prepaid card for the checkout total
+    (\$5 to \$1,000, no fee) and enters the card number at checkout. Search `GET
+    /search-merchants` first to check that the store takes it.
+  </Accordion>
+  <Accordion title="Does Laso support Skyfire KYA tokens?">
+    No. Laso payments use x402 with USDC on Base or Solana, and Laso does not
+    issue or read Skyfire tokens.
+  </Accordion>
+  <Accordion title="How do I stop an AI agent from overspending?">
+    On a Laso managed wallet, the owner sets a per-payment limit and a rolling
+    24-hour limit that the agent can read but not change. See [Spend
+    limits](/guides/managed-wallet-spend-limit).
+  </Accordion>
+  <Accordion title="Can an AI agent send money to a person's Venmo or bank account?">
+    Yes, through Laso: `GET /send-payment` for Venmo or PayPal and `GET
+    /send-bank-payment` for US bank accounts, both paid in USDC. See [Send USDC
+    to someone's Venmo](/guides/how-do-i-send-usdc-to-someones-venmo).
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- [What is Laso](/guides/what-is-laso)
+- [What x402 payments cost an agent](/guides/how-much-does-it-cost-to-let-an-ai-agent-pay-with-x402)
+- [Spend limits for a managed wallet](/guides/managed-wallet-spend-limit)
+- [API reference: fee schedule](/api-reference/get-the-fee-schedule)
