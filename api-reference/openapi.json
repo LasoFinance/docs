@@ -3,7 +3,7 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "e110d041249c",
+    "x-docs-revision": "61b166ea8ed3",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
@@ -11272,7 +11272,7 @@
         "operationId": "agentWalletSwap",
         "summary": "Swap tokens inside the managed wallet",
         "tags": ["Agent Wallet"],
-        "description": "Swaps one asset in the managed wallet for any other token on Solana, by default into USDC, the asset every payment and send draws on. Find a token's mint with `searchSwapTokens`, and price the swap first with `agentWalletSwapQuote`. Use it when the wallet holds a token you cannot spend directly, such as USDT or SOL someone sent it. `getAgentWallet` lists what the wallet holds under `tokens`.\n\nThe swap is routed through a DEX aggregator and signed by Laso; no SOL is needed for fees. The rate includes a provider fee of up to 0.25% plus the pool's own fee. `slippageBps` caps how far the fill may land from the quote (default 50, that is 0.5%, maximum 300); a swap that would fill worse fails and nothing is swapped.\n\nThe call waits up to 45 seconds for the swap to settle and returns `status` `succeeded` with `outputAmount` and `txHash`. If it is still settling it returns `pending`; check `getAgentWallet` a little later. The money never leaves the wallet, so swaps do not count against spend limits. The swapped-in USDC is added to `balance_usdc` like a deposit, usually within a minute.\n\nA Firebase callable. Callables wrap the request in `{\"data\": ...}` and the reply in `{\"result\": ...}`. Send the `id_token` from `/auth` as a Bearer token. Free.",
+        "description": "Swaps one asset in the managed wallet for any other token on Solana, by default into USDC, the asset every payment and send draws on. Find a token's mint with `searchSwapTokens`, and price the swap first with `agentWalletSwapQuote`. Use it when the wallet holds a token you cannot spend directly, such as USDT or SOL someone sent it. `getAgentWallet` lists what the wallet holds under `tokens`.\n\nThe swap is routed through a DEX aggregator and signed by Laso; no SOL is needed for fees. The rate includes a provider fee of up to 0.25% plus the pool's own fee. Each swap also costs a small rent fee, charged in USDC on top, for the token accounts it opens (about 15 cents; `agentWalletSwapQuote` returns it as `rentSurchargeUsdc`). It is charged before the swap and kept if the swap then fails. A wallet holding no USDC pays it out of the USDC the swap buys, so swapping into another token needs that much USDC in the wallet first. `slippageBps` caps how far the fill may land from the quote (default 50, that is 0.5%, maximum 300); a swap that would fill worse fails and nothing is swapped.\n\nThe call waits up to 45 seconds for the swap to settle and returns `status` `succeeded` with `outputAmount` and `txHash`. If it is still settling it returns `pending`; check `getAgentWallet` a little later. The money never leaves the wallet, so swaps do not count against spend limits. The swapped-in USDC is added to `balance_usdc` like a deposit, usually within a minute.\n\nA Firebase callable. Callables wrap the request in `{\"data\": ...}` and the reply in `{\"result\": ...}`. Send the `id_token` from `/auth` as a Bearer token. Free.",
         "security": [
           {
             "BearerAuth": []
@@ -11432,7 +11432,7 @@
         "operationId": "agentWalletSwapQuote",
         "summary": "Price a swap without making it",
         "tags": ["Agent Wallet"],
-        "description": "Prices a swap inside the managed wallet without making it. Takes the same fields as `agentWalletSwap` and returns `estimatedOutputAmount`, `minimumOutputAmount` (the least the swap delivers at `slippageBps`; below it the swap fails instead), the market value of each side as `inputUsdValue` and `estimatedOutputUsdValue` when the tokens have prices, and `providerFeeBps` (the provider's fee ceiling, already inside the estimate). The gap between the two USD values is what the swap costs in fees and price impact. Refused if the wallet holds less of `fromMint` than `amount`. Read-only.\n\nA Firebase callable. Callables wrap the request in `{\"data\": ...}` and the reply in `{\"result\": ...}`. Send the `id_token` from `/auth` as a Bearer token. Free.",
+        "description": "Prices a swap inside the managed wallet without making it. Takes the same fields as `agentWalletSwap` and returns `estimatedOutputAmount`, `minimumOutputAmount` (the least the swap delivers at `slippageBps`; below it the swap fails instead), the market value of each side as `inputUsdValue` and `estimatedOutputUsdValue` when the tokens have prices, and `providerFeeBps` (the provider's fee ceiling, already inside the estimate). `rentSurchargeUsdc` is the rent fee the swap charges in USDC on top; it is not inside the estimate. The gap between the two USD values is what the swap costs in fees and price impact. Refused if the wallet holds less of `fromMint` than `amount`. Read-only.\n\nA Firebase callable. Callables wrap the request in `{\"data\": ...}` and the reply in `{\"result\": ...}`. Send the `id_token` from `/auth` as a Bearer token. Free.",
         "security": [
           {
             "BearerAuth": []
@@ -11486,7 +11486,7 @@
         },
         "responses": {
           "200": {
-            "description": "`fromMint`, `fromSymbol`, `toMint`, `toSymbol`, `inputAmount`, `estimatedOutputAmount`, `minimumOutputAmount`, `slippageBps`, `providerFeeBps`, and when priced `inputUsdValue` and `estimatedOutputUsdValue`.",
+            "description": "`fromMint`, `fromSymbol`, `toMint`, `toSymbol`, `inputAmount`, `estimatedOutputAmount`, `minimumOutputAmount`, `slippageBps`, `providerFeeBps`, `rentSurchargeUsdc`, and when priced `inputUsdValue` and `estimatedOutputUsdValue`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11503,7 +11503,8 @@
                         "estimatedOutputAmount",
                         "minimumOutputAmount",
                         "slippageBps",
-                        "providerFeeBps"
+                        "providerFeeBps",
+                        "rentSurchargeUsdc"
                       ],
                       "properties": {
                         "fromMint": {
@@ -11560,6 +11561,11 @@
                           "type": "integer",
                           "description": "The swap provider's fee ceiling in basis points, already inside `estimatedOutputAmount`.",
                           "example": 20
+                        },
+                        "rentSurchargeUsdc": {
+                          "type": "number",
+                          "description": "The rent fee the swap charges in USDC on top, for the token accounts it opens. Not inside `estimatedOutputAmount`.",
+                          "example": 0.14
                         }
                       }
                     }
