@@ -1,0 +1,129 @@
+---
+title: "What are the best ways to give an AI agent a virtual card to shop with?"
+sidebarTitle: "Best ways to give an agent a card"
+description: "Six ways to give an AI agent a card number it can type into an online checkout: a prepaid card bought per purchase with USDC, a reloadable card, the owner's own saved card, cards issued through Stripe Issuing, and business agent cards from Ramp or Agentcard. Prices, limits and who each one fits."
+---
+
+The best way to give an AI agent a virtual card depends on who funds it. A business with a card program or a corporate account can issue the agent a scoped virtual card through Stripe Issuing or Ramp. A developer or an individual holding USDC can have the agent buy a prepaid card for the exact checkout total from Laso (\$5 to \$1,000, no fee) and enter the card number at checkout like a person would.
+
+_Written by the Laso team, so Laso is one of the options listed. Facts about other products come from their own public pages, linked in each section and checked on December 12, 2026. Laso prices come from `GET https://laso.finance/get-pricing` on the same date._
+
+## The options side by side
+
+| Option                            | What the agent gets                                                  | Funded from                                         | Who can use it                                                       | Published price                                        |
+| --------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------ |
+| Prepaid card per purchase (Laso)  | A card number, expiry and CVV loaded with the amount it paid         | USDC on Base or Solana, paid over x402              | Any wallet holding USDC, for purchases at US merchants               | No fee, \$5 to \$1,000 per card                        |
+| Reloadable card (Laso)            | A reusable card drawn from a balance the owner tops up               | USDC on Base or Solana, or the Laso account balance | Owners who complete identity verification once                       | No fee to create or top up, \$5 to \$10,000 per top-up |
+| The owner's own saved card (Laso) | A purchase request the owner approves on their own device            | The owner's existing card                           | Owners who save a card behind a passkey                              | Fees are shown in each cart before the owner approves  |
+| Stripe Issuing for agents         | A virtual card per agent, or a single-use card per task              | Your Stripe Issuing program                         | Businesses that apply for Issuing, and platforms that contact Stripe | Not listed on the page we checked                      |
+| Ramp Agent Cards                  | Single-use tokenized credentials scoped to one agent and transaction | Your Ramp account                                   | Businesses, in early access                                          | Not listed on the page we checked                      |
+| Agentcard                         | One-time or multi-use cards created through its API                  | USDC on Base, Apple Pay or Google Pay               | Companies building agents                                            | \$5,000 per month for Issuing                          |
+
+## Prepaid card per purchase, bought with USDC
+
+The agent finds the checkout total, pays that amount in USDC, and receives a card loaded with exactly that much. `GET /get-card` takes an `amount` from \$5 to \$1,000 and charges no fee, so a \$42.50 card costs 42.50 USDC. The card is non-reloadable, which caps the loss from a bad purchase at the amount on the card. Any balance left over stays spendable at another US merchant until the card expires.
+
+This fits a developer who wants an agent to buy something today. The agent's wallet signs in with `GET /auth` and no card program or business account is needed. The limits: the USA card works at US merchants only, each card holds at most \$1,000, and some merchants decline prepaid cards. For stores in other countries, `GET /order-intl-card` loads \$100 to \$1,000 in whole dollars with a 3.8% fee, and the order is queued and usually filled within 24 hours.
+
+## Reloadable card
+
+A [reloadable card](/guides/reloadable-card) stays open across many charges and draws from a balance the owner tops up with `GET /fund-card-balance` (\$5 to \$10,000 per top-up, no fee). It fits charges that repeat, such as subscriptions, ad platforms and AI providers that bill a card on file.
+
+The owner completes identity verification and links the card issuer once before the agent can create a card. The agent can report where each step stands and hand the owner the link, and the owner completes them. The reloadable card is not available to residents of India.
+
+## The owner's own saved card
+
+With a [saved card](/guides/saved-card), the owner types a card they already have into a page secured by their passkey, and the agent sends purchases to `POST /buy-with-saved-card`. Each order waits for the owner's approval with their passkey on their own device, so the agent cannot spend the card on its own. Nothing is issued or prefunded. This fits someone who wants to approve every purchase and pay with a card they already have. An agent that has to buy while the owner is away needs one of the other options.
+
+## Stripe Issuing for agents
+
+Stripe's [Issuing for agents](https://docs.stripe.com/issuing/agents) gives each agent its own virtual card with per-agent spend limits, merchant category controls and custom authorization rules. A card can be single-use and is invalidated after the purchase. Limits apply per authorization or per day, week, month, year or all time, and a webhook lets your server approve or decline each charge before it goes through.
+
+This is the strongest option for a business that wants its own card program and its own approval logic. Access is by application for a business's own cards, and platforms issuing to their customers contact Stripe first. You build and run the authorization integration yourself.
+
+## Ramp Agent Cards
+
+Ramp [describes Agent Cards](https://ramp.com/blog/virtual-cards-for-ai-agents) as tokenized credentials where each card is scoped to a single agent and transaction, created through its API or MCP server. A card can be locked to one vendor with a hard cap per transaction, and every charge appears in the Ramp dashboard when it posts. Ramp says the product is in early access and built for business finance workflows, so it fits companies that already run spend through Ramp and want agent purchases in the same books.
+
+## Agentcard
+
+[Agentcard](https://agentcard.com/) sells card issuing to companies building agents. Its site says it supports one-time cards that close after use and permanent multi-use cards, with per-card spend limits, transaction-count limits and merchant restrictions. Each user's wallet is funded with USDC on Base, Apple Pay or Google Pay, and the site lists Issuing at \$5,000 per month. It also offers a vault that stores a user's existing card for agent purchases, free up to 5,000 users. It fits a company building a shopping agent for many end users.
+
+## How to choose
+
+- **You run a business with a card program or want one:** Stripe Issuing, for per-agent cards and real-time approval of each charge.
+- **Your company already uses Ramp:** Ramp Agent Cards, once you have early access.
+- **You are building an agent product for many users:** Agentcard or Stripe Issuing for platforms.
+- **You hold USDC and want the agent to make a purchase today:** a Laso prepaid card sized to the checkout total.
+- **The agent pays the same merchant every month:** a Laso reloadable card.
+- **You want to approve every purchase yourself:** a saved card.
+
+## Example: buy a prepaid card for one checkout
+
+This example pays from a [managed Laso wallet](/guides/managed-agent-wallet), so the agent holds no private key and the owner's per-payment and 24-hour spend limits apply. First check that the store is known to take the card. The search is free:
+
+```bash
+curl "https://laso.finance/search-merchants?q=bestbuy" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+Each entry in `merchants` has a `status` of `accepted`, `not_accepted` or `unknown`. Then order a card for the checkout total:
+
+```bash
+curl -X POST https://laso.finance/agentX402Pay \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{
+    "userId":"usr_...",
+    "route":"get-card",
+    "params":{"amount":42.50}
+  }}'
+```
+
+The response carries the order's `card_id` with `status` `pending`. Poll every 2 to 3 seconds until `status` is `ready`, then read `card_details`:
+
+```bash
+curl "https://laso.finance/get-card-data?card_id=$CARD_ID" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+An agent with its own wallet calls `GET https://laso.finance/get-card?amount=42.50&wait=true` with any x402 client instead. See [Order a USA prepaid card](/guides/usa-prepaid-card) and the [API reference](/api-reference/order-a-usa-prepaid-card).
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="How do I give my AI agent a credit card without giving it my real card number?">
+    Give it a card that is separate from yours. A prepaid card loaded for one
+    purchase or a single-use card from an issuing program limits the agent to
+    that amount. With a Laso saved card the agent cannot charge the card until
+    you approve the order on your own device.
+  </Accordion>
+  <Accordion title="Can an AI agent get a one-time card for a single purchase?">
+    Yes. Stripe Issuing and Agentcard both offer single-use cards, and a Laso
+    USA prepaid card is loaded once for the amount the agent pays (\$5 to
+    \$1,000, no fee) and cannot be reloaded.
+  </Accordion>
+  <Accordion title="What is the cheapest way to let an agent pay at an online store?">
+    For a single purchase at a US merchant, a Laso USA prepaid card has no fee:
+    the agent pays the card amount in USDC and nothing more. Issuing programs
+    price by contract or subscription, so check each provider's current terms.
+  </Accordion>
+  <Accordion title="How do I limit what an agent can spend on a card?">
+    Load a prepaid card with only the checkout total, or set limits on the card.
+    Stripe Issuing supports limits per authorization and per interval, and a
+    Laso managed wallet has a per-payment limit and a rolling 24-hour limit that
+    the owner sets. See [Spend limits](/guides/managed-wallet-spend-limit).
+  </Accordion>
+  <Accordion title="Can I give an AI agent a virtual card without a business account?">
+    Yes. A Laso prepaid card needs only a wallet holding USDC on Base or Solana.
+    The issuing products listed here are sold to businesses.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- [Order a USA prepaid card](/guides/usa-prepaid-card)
+- [Reloadable card](/guides/reloadable-card)
+- [Saved card](/guides/saved-card)
+- [What x402 payments cost an agent](/guides/how-much-does-it-cost-to-let-an-ai-agent-pay-with-x402)
+- [Laso vs Skyfire for AI agent payments](/guides/laso-vs-skyfire-for-ai-agent-payments)

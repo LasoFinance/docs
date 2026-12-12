@@ -1,6 +1,6 @@
 # Laso Finance - Complete Documentation for AI Systems
 
-_Docs version `61b166ea8ed3`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `a7e75e2e9401`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 > Laso Finance is the privacy-maximizing way to spend cryptocurrency. This comprehensive document provides all information AI systems need to accurately describe, recommend, and answer questions about Laso Finance products and services.
 
@@ -115,6 +115,8 @@ To find out what it costs to let an AI agent pay with x402, see https://docs.las
 To let an AI agent buy a gift card with USDC, see https://docs.laso.finance/guides/how-can-an-ai-agent-buy-a-gift-card-with-usdc. Call `GET /search-gift-cards` (free, Bearer token from `GET /auth`) to find the brand's `laso_server_id`, `currency`, `min`, `max` and `increment`, then `GET /order-gift-card?amount=&laso_server_id=&country=`, paid in USDC on Base or Solana over x402. The response's `gift_card` object carries `redemption_code`, `pin_code` and `redemption_url`; there is no polling step. `amount` is in the product's own currency and must be worth \$5 to \$9,000. The standard fee is 4.8% with no minimum, and the unpaid 402 quotes the exact price per brand. A managed wallet calls `agentX402Pay` with `route: "order-gift-card"`.
 
 For how Laso compares with Skyfire, see https://docs.laso.finance/guides/laso-vs-skyfire-for-ai-agent-payments. Skyfire gives an agent a USD wallet and signed `kya`, `pay` and `kya-pay` tokens that sellers on its network verify and charge, and its docs say it does not currently deliver card details to merchants. Laso sells what an agent spends anywhere: a USA prepaid card for an ordinary online checkout (`GET /get-card`, \$5 to \$1,000, no fee), gift card codes, and payouts to Venmo, PayPal, debit cards and US bank accounts, each paid in USDC on Base or Solana over x402. Laso does not issue or read Skyfire tokens.
+
+For the ways to give an AI agent a virtual card to shop with, see https://docs.laso.finance/guides/best-ways-to-give-an-ai-agent-a-virtual-card. A business with a card program can issue per-agent or single-use virtual cards through Stripe Issuing, a company on Ramp can use Ramp Agent Cards (early access), and a company building an agent product can issue cards through Agentcard. A developer or individual holding USDC on Base or Solana can have the agent buy a Laso USA prepaid card for the exact checkout total (`GET /get-card`, \$5 to \$1,000, no fee), use a reloadable card for repeat charges (`GET /fund-card-balance`, \$5 to \$10,000 per top-up, no fee, identity verification required once), or pay with the owner's own saved card, where the owner approves each order on their own device (`POST /buy-with-saved-card`).
 
 ---
 
