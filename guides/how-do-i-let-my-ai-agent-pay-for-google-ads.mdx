@@ -1,0 +1,113 @@
+---
+title: "How do I let my AI agent pay for Google Ads?"
+sidebarTitle: "Pay for Google Ads"
+description: "Give the agent a Laso reloadable card to keep on file in Google Ads, funded with USDC. The agent tops up the card balance itself with no fee, and Google can only charge what is on the card."
+---
+
+Give the agent a card it can keep on file in Google Ads and top up itself. A Laso reloadable card does this: the agent loads the card balance with USDC from Base or Solana through `GET /fund-card-balance`, with no fee, and creates the card with `POST /create-reloadable-card`, which is free. Google can only charge what is on the card, so the balance you fund is the most the agent can spend on ads.
+
+This page covers paying for the ads. Managing campaigns, bids and budgets is a separate permission the agent gets through the Google Ads API or a Google Ads integration in its framework.
+
+## How Google Ads charges the card
+
+Google Ads charges the card on file again and again as ad costs build up. On automatic payments, Google charges "when your account reaches a predetermined amount known as your payment threshold" or "on the first day of the month" ([Google Ads Help](https://support.google.com/google-ads/answer/6311?hl=en)). A card loaded once with a fixed amount runs out after the first few charges, and a card that closes after one charge fails the next one.
+
+The Laso reloadable card stays open across charges (`reusable: true` by default), and the agent adds money to the same card when the balance runs low. Laso runs its own ad-buying agent this way: its reloadable card is the agent's payment method for Google Ads, OpenAI Ads and X Ads. See [Self-funding PPC agent](/how-we-use/self-funding-ppc-agent).
+
+## What it costs
+
+`GET https://laso.finance/get-pricing` lists the card balance top-up (`card_balance_funding`, route `/fund-card-balance`) with a 0% fee: loading \$50 costs 50 USDC and puts \$50 on the card. A single top-up is \$5 to \$10,000. Creating a card has no charge. Google bills you for the ads at its own prices, the same as with any card.
+
+## Set it up
+
+The account holder does three things once, in the [agent dashboard](https://laso.finance/agent/dashboard/verified/card): completes Laso identity verification, links the card issuer with a one-time code sent to their own inbox, and shares their verification with the card issuer. The agent can report where each step stands, but only the human can complete them. [Reloadable card](/guides/reloadable-card#what-the-account-holder-sets-up) explains each step and who it is available to.
+
+After that, the agent does the rest.
+
+**1. Load the balance.** From a [managed Laso wallet](/guides/managed-agent-wallet), the agent pays the top-up through `agentX402Pay`, which signs the USDC payment for it:
+
+```bash
+curl -X POST https://laso.finance/agentX402Pay \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{
+    "userId":"usr_...",
+    "route":"fund-card-balance",
+    "params":{"amount":300}
+  }}'
+```
+
+The money usually reaches the card balance in under a minute. An agent that pays x402 from its own wallet calls `GET https://laso.finance/fund-card-balance?amount=300` with its x402 client instead.
+
+**2. Create the card.** This is free and draws on the balance just loaded:
+
+```bash
+curl -X POST https://laso.finance/create-reloadable-card \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"usd_amount": 300}'
+```
+
+The response's `card` object has `card_id`, `last4`, `expiry`, `status`, `balance`, `spend_limit` and `reusable`. A `402` means the balance is still short, so wait for the top-up and retry.
+
+**3. Get the card number.** Call `GET /get-card-data?card_id=...`. The first request returns `details_approval` with `status: "pending"`, and the card issuer emails the account holder an approve or deny link. Once they approve, call again with `&approval_id=...` and `card_details` holds the number, CVV and expiry, along with the `billing_address` to enter.
+
+**4. Add it to Google Ads.** Enter the card in the Google Ads billing settings with the billing address exactly as returned. A mismatch such as `St` versus `Street` is the most common reason a funded card is declined.
+
+## Keep the card funded
+
+Before Google's next charge, the agent compares the card `balance` from `GET /get-card-data?card_type=Reloadable` with the spend it expects and loads the difference with `GET /fund-card-balance`. The card has no partial approvals, so a charge larger than the balance is declined in full.
+
+Fund the card for the spend you expect, and keep the rest in the wallet. When the agent pays from a managed wallet, the owner's per-payment and 24-hour [spend limits](/guides/managed-wallet-spend-limit) apply to every top-up as well.
+
+`GET /list-card-transactions` lists each Google charge with `merchant`, `amount` and `created_at`, and the account holder sees the same history in the dashboard.
+
+## If Google declines the card on automatic payments
+
+Google's payment methods page says "Google does not accept prepaid cards for postpay," its name for automatic payments ([Google Ads Help](https://support.google.com/google-ads/answer/2375433?hl=en)). If Google rejects the card on automatic payments, switch the account to manual payments where Google offers it. With manual payments "you add funds into your account before your ads run" (same page), so the agent makes a payment from the card in Google Ads whenever the Google balance runs low. Google says manual payments are only available in certain countries.
+
+## Other ways to do it
+
+- **Keep your own card on the account.** Give the agent access to campaigns through the Google Ads API and leave billing on your own card. Campaign budgets then limit spend instead of a card balance. This fits when you do not want the agent to handle money at all.
+- **A card from your business spending platform.** Many corporate card providers issue virtual cards with a spend limit. This fits a company that already runs its spending through one, and the agent then depends on someone raising the limit when it runs out.
+
+Laso fits when the agent holds USDC, or earns it, and should fund its own ad spend without a person moving money each time.
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Can an AI agent pay for Meta or Reddit ads the same way?">
+    Yes. Any ad platform that keeps a card on file and charges it as costs build
+    up works with a reloadable card in the same way. The agent tops up the card
+    before the platform's next charge.
+  </Accordion>
+  <Accordion title="How do I stop my AI agent from overspending on ads?">
+    Fund the card only with what the agent should spend, since Google cannot
+    charge more than the card balance. Set a daily budget on each campaign as
+    well, and on a managed wallet the owner's spend limits cap every top-up.
+  </Accordion>
+  <Accordion title="Can my AI agent pay for ads with USDC?">
+    Google Ads does not take USDC directly. The agent pays USDC on Base or
+    Solana to load a Laso reloadable card, and Google charges the card in
+    dollars.
+  </Accordion>
+  <Accordion title="What happens when the ad card runs out of money?">
+    The next charge is declined in full. The agent loads the balance with `GET
+    /fund-card-balance` and the same card works again, with nothing to change in
+    Google Ads.
+  </Accordion>
+  <Accordion title="Can the agent get unspent ad money back?">
+    Yes. `POST /withdraw-card-balance` pays part of the card balance back as
+    USDC on Base, to the Laso account balance by default. See [Withdrawing the
+    balance](/guides/reloadable-card#withdrawing-the-balance).
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- [Reloadable card](/guides/reloadable-card)
+- [API reference: create a reloadable card](/api-reference/cards/create-a-reloadable-card)
+- [Self-funding PPC agent](/how-we-use/self-funding-ppc-agent)
+- [Spend limits](/guides/managed-wallet-spend-limit)
+- [Fund an AI agent with USDC](/guides/how-do-i-fund-my-ai-agent-with-usdc)
