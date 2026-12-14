@@ -10,8 +10,8 @@ The Laso Finance web app registers a WebMCP toolset on every page load. It regis
 <Info>
   WebMCP is for agents that live **in the user's browser**. Agents running
   anywhere else should use the [x402 HTTP API](/guides/how-x402-works) or the
-  [remote MCP server](/guides/mcp-server), which expose the full product
-  surface with their own authentication and payment rails.
+  [remote MCP server](/guides/mcp-server), which expose the full product surface
+  with their own authentication and payment rails.
 </Info>
 
 ## Requirements
@@ -25,36 +25,36 @@ Feature detection is silent: in a browser without the API the page registers not
 
 Read state:
 
-| Tool                               | What it returns                                                                                    |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `get_site_overview`                | What the site offers, login state, and pointers to the machine-readable docs. Call this first.     |
-| `get_account_summary`              | The account balance in USD and the user's personal USDC deposit address on Solana.                 |
-| `list_my_cards`                    | The user's prepaid cards and gift cards with type, state, and remaining balance.                   |
-| `list_recent_deposits`             | The most recent deposits, newest first, to confirm whether a deposit has landed.                   |
-| `get_identity_verification_status` | Whether the user has completed identity verification, and the link where the human completes it.   |
-| `get_card_fees`                    | Current fees and limits for prepaid cards, gift cards, Venmo/PayPal payments, and push-to-card.    |
+| Tool                               | What it returns                                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `get_site_overview`                | What the site offers, login state, and pointers to the machine-readable docs. Call this first.   |
+| `get_account_summary`              | The account balance in USD and the user's personal USDC deposit address on Solana.               |
+| `list_my_cards`                    | The user's prepaid cards and gift cards with type, state, and remaining balance.                 |
+| `list_recent_deposits`             | The most recent deposits, newest first, to confirm whether a deposit has landed.                 |
+| `get_identity_verification_status` | Whether the user has completed identity verification, and the link where the human completes it. |
+| `get_card_fees`                    | Current fees and limits for prepaid cards, gift cards, Venmo/PayPal payments, and push-to-card.  |
 
 Navigate and hand off to the human:
 
-| Tool                 | What it does                                                                       |
-| -------------------- | ---------------------------------------------------------------------------------- |
-| `open_page`          | Navigates the tab to one of the site's product or account pages.                   |
-| `open_deposit_modal` | Opens the deposit dialog, optionally prefilled. The user completes the deposit.    |
+| Tool                 | What it does                                                                    |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `open_page`          | Navigates the tab to one of the site's product or account pages.                |
+| `open_deposit_modal` | Opens the deposit dialog, optionally prefilled. The user completes the deposit. |
 
 Act as the logged-in user:
 
-| Tool                       | What it does                                                                                              |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `order_usa_prepaid_card`   | Orders a USA prepaid card (\$20–\$1,000, no fee), funded from the account balance.                         |
-| `order_canada_prepaid_card`| Orders a Canada prepaid card (CA\$5–CA\$1,000, no fee) at the live CAD→USD rate.                           |
-| `withdraw_account_balance` | Withdraws the balance back to the wallet of the user's most recent deposit from a wallet they control.     |
+| Tool                        | What it does                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `order_usa_prepaid_card`    | Orders a USA prepaid card (\$20–\$1,000, no fee), funded from the account balance.                     |
+| `order_canada_prepaid_card` | Orders a Canada prepaid card (CA\$5–CA\$1,000, no fee) at the live CAD→USD rate.                       |
+| `withdraw_account_balance`  | Withdraws the balance back to the wallet of the user's most recent deposit from a wallet they control. |
 
 Products without a write tool (international cards, gift cards, Venmo/PayPal, push-to-card) are reachable through `open_page`: the agent navigates, the human completes the order form.
 
 ## Boundaries
 
 - **Identity verification is human-only.** `get_identity_verification_status` reports state and returns the link; an agent must never fill in a verification flow on the user's behalf. This mirrors the [KYC boundary](/guides/authentication) in the server-side API.
-- **Confirm before moving money.** The write tools debit the user's balance immediately. Tool descriptions instruct the agent to confirm amounts with the user first.
+- **Confirm before moving money.** `order_usa_prepaid_card`, `order_canada_prepaid_card` and `withdraw_account_balance` declare `consequentialHint: true` in their WebMCP annotations, the signal a client reads to require the user's confirmation before running a tool. They debit the user's balance immediately, and their descriptions repeat the instruction in prose for agents that do not read annotations.
 - **Deposits are asynchronous.** Funds sent to the deposit address credit the balance after on-chain settlement; `list_recent_deposits` shows what has landed.
 
 ## Relationship to the server-side surface
