@@ -1,0 +1,147 @@
+---
+title: "How do I pay rent with USDC?"
+sidebarTitle: "Pay rent with USDC"
+description: "Pay rent from USDC on Solana or Base with Laso: your landlord gets dollars by ACH bank transfer for a 0.25% fee ($1.50 minimum), or on Venmo or PayPal for 4.9%. Covers the setup, the fees at common rent amounts, and a copy-paste API example."
+---
+
+# How do I pay rent with USDC?
+
+Most landlords and property managers take dollars, so the USDC has to be converted before it reaches them. Laso does the conversion and the payment in one step: you pay in USDC on Solana or Base, and Laso sends dollars to your landlord's bank account by ACH, usually in 1 to 2 business days. The fee is 0.25% with a \$1.50 minimum, so \$1,800 of rent costs 1,804.50 USDC.
+
+If your landlord collects rent on Venmo or PayPal instead, Laso can pay that too, up to \$1,000 per payment for a 4.9% fee. Both work from code, so an AI agent can pay rent on a schedule within the limits you set.
+
+## Pick how your landlord gets paid
+
+| Landlord takes          | Laso endpoint            | Per payment        | Fee                   | Arrives                                  |
+| ----------------------- | ------------------------ | ------------------ | --------------------- | ---------------------------------------- |
+| A US bank account (ACH) | `GET /send-bank-payment` | \$10 to \$50,000   | 0.25%, \$1.50 minimum | Normally 1 to 2 business days            |
+| Venmo or PayPal         | `GET /send-payment`      | \$5 to \$1,000     | 4.9%, \$1.50 minimum  | Usually within minutes                   |
+| A debit card            | `GET /get-push-to-card`  | \$10 to \$9,541.98 | 4.8%, \$1.50 minimum  | See [push to card](/guides/push-to-card) |
+
+These are the live prices from `GET https://laso.finance/get-pricing`. The fee is added on top, so your landlord receives the exact rent amount. For most rent payments the bank transfer is the cheapest by a wide margin.
+
+## What it costs by bank transfer
+
+| Rent    | Fee    | You pay in USDC |
+| ------- | ------ | --------------- |
+| \$500   | \$1.50 | 501.50          |
+| \$1,200 | \$3    | 1,203           |
+| \$1,800 | \$4.50 | 1,804.50        |
+| \$2,500 | \$6.25 | 2,506.25        |
+| \$4,000 | \$10   | 4,010           |
+
+The formula is `amount + max(amount × 0.0025, 1.50)`. The \$1.50 minimum applies to any payment under \$600.
+
+## Set up the landlord once
+
+A bank payment goes to a saved destination, so the first month takes a few free setup calls. Every month after that is one request.
+
+1. **Open a banking profile.** Call `createBankingProfile`. The account owner verifies their identity once through the link it returns. The full sequence, including the application questions, is in [bank accounts](/guides/agent-bank-accounts).
+2. **Save your landlord as a recipient.** `createBankingRecipient` takes their name and postal address. The address is required before a bank account can be attached.
+3. **Attach their bank account.** `addBankingDestination` takes the routing number, account number and account type from your lease or rent portal, and returns the `destinationId` you pay to.
+
+```bash
+# 2. The landlord or property manager, with their postal address
+curl https://laso.finance/createBankingRecipient \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{
+    "userId":"usr_...",
+    "name":"Oak Street Properties",
+    "address":{"street1":"200 Oak St","city":"Austin","region":"TX","postal_code":"78701","country":"US"}
+  }}'
+
+# 3. Their bank account. Returns {"result":{"destinationId":"..."}}
+curl https://laso.finance/addBankingDestination \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{
+    "userId":"usr_...",
+    "recipientId":"RECIPIENT_ID",
+    "nickname":"Rent",
+    "destination":{
+      "destination_type":"fiat_us",
+      "name":"Oak Street rent account",
+      "aba_routing_number":"021000021",
+      "account_number":"123456789",
+      "account_type":"checking",
+      "account_holder_name":"Oak Street Properties",
+      "bank_name":"Chase"
+    }
+  }}'
+```
+
+`account_holder_name` can be at most 22 characters, the ACH limit, and bank details cannot be edited after they are saved. Copy them exactly from what your landlord gave you.
+
+## Pay the rent each month
+
+`GET /send-bank-payment` is an [x402](/guides/how-x402-works) route: the request carries the USDC payment itself. A first call without a payment header returns `402` with the exact USDC total for that amount.
+
+```bash
+curl "https://laso.finance/send-bank-payment?amount=1800&destination_id=DESTINATION_ID" \
+  -H "X-Payment: <x402-payment-header>"
+```
+
+| Parameter        | Value                                                                    |
+| ---------------- | ------------------------------------------------------------------------ |
+| `amount`         | Dollars your landlord receives, from 10 to 50000                         |
+| `destination_id` | The `destinationId` from step 3. `GET /bank-recipients` lists yours free |
+
+The reply has a `bank_payment` object with `payout_id`, `amount`, `fee_amount`, `charged_amount`, `state` and a `destination` block naming the bank account being paid. Check that block before treating the payment as sent. Follow the transfer with `getBankingTransaction`, passing the `payout_id` as `transactionId`.
+
+### Let an AI agent pay it
+
+An agent with a [managed Laso wallet](/guides/managed-agent-wallet) calls `agentX402Pay` with the same route and parameters, and the owner's per-payment and 24-hour [spend limits](/guides/managed-wallet-spend-limit) apply. Schedule it for a few business days before rent is due, since ACH takes 1 to 2 business days to settle.
+
+```bash
+curl -X POST https://laso.finance/agentX402Pay \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{
+    "userId":"usr_...",
+    "route":"send-bank-payment",
+    "params":{"amount":1800,"destination_id":"DESTINATION_ID"}
+  }}'
+```
+
+## If the payment fails
+
+The USDC settles before the payout runs, so a failed request leaves it in your Laso account balance. Fix what the error names and send again, or take the USDC back with `POST /withdraw`. The usual causes are a banking profile that is not approved yet, a `destination_id` that belongs to a different account, or an amount outside \$10 to \$50,000.
+
+## Other ways to pay rent with USDC
+
+- **Pay your landlord in USDC directly.** This fits a landlord who already has a wallet and agrees to take USDC. Confirm the network (Solana, Base, Ethereum) before sending, since a transfer on the wrong network can be lost.
+- **Sell the USDC on an exchange and pay from your own bank.** This fits if you already have an exchange account linked to the bank account your rent comes out of. It takes two transfers: the exchange withdrawal and then the rent payment.
+- **A crypto bill-pay service.** BitPay's Bill Pay pays credit card bills, mortgages and car loans from a USDC balance ([BitPay](https://bitpay.com/blog/who-accepts-usdc/)). Check whether it reaches your landlord before relying on it for rent.
+
+Laso fits when the rent goes to a US bank account, Venmo or PayPal, and you want the USDC to stay in your wallet until the day you pay.
+
+## FAQ
+
+### Can I pay my landlord in USDC if they only take bank transfers?
+
+Yes. Save their bank account once with `addBankingDestination`, then call `GET /send-bank-payment` each month. You pay USDC and they receive dollars by ACH.
+
+### How much does it cost to pay \$2,000 of rent with USDC?
+
+By bank transfer the fee is 0.25%, so \$2,000 of rent costs 2,005 USDC. Through Venmo or PayPal the limit is \$1,000 per payment at 4.9%, so the same rent would take two payments and cost \$98 in fees.
+
+### How long does a USDC rent payment take to reach my landlord?
+
+A bank transfer normally settles by ACH in 1 to 2 business days. A Venmo or PayPal payout usually completes within minutes.
+
+### Can my landlord's property management portal be paid this way?
+
+If the portal gives you a bank account and routing number for rent, yes: save it as a destination and pay it by ACH. If it only takes payments made inside the portal, ask the property manager for bank transfer details.
+
+### Can an AI agent pay my rent every month automatically?
+
+Yes. An agent with a managed Laso wallet calls `agentX402Pay` with `"route":"send-bank-payment"` and the saved `destination_id`, and your spend limits cap how much it can send in one payment and in 24 hours.
+
+## Related
+
+- [Send dollars to a bank account](/guides/send-bank-payment)
+- [Bank accounts for agents](/guides/agent-bank-accounts)
+- [How do I send USDC to someone's Venmo?](/guides/how-do-i-send-usdc-to-someones-venmo)
+- [API reference: send-bank-payment](/api-reference/send-dollars-to-a-bank-account)
+- [Fee schedule: GET /get-pricing](/api-reference/get-the-fee-schedule)
