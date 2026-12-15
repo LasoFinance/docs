@@ -6,7 +6,7 @@ description: "Read an AI agent's spending from Laso with get-account-balance, li
 
 # How do I see everything my AI agent spent money on?
 
-Laso keeps spending history per product, so you read each product's list endpoint and merge the results by timestamp. `GET /get-account-balance` shows what is left, `GET /list-card-transactions` lists reloadable card spends, `GET /get-payment-status` lists Venmo and PayPal payouts, `POST /listBankingTransactions` lists bank transfers, and `GET /get-withdrawal-status` lists withdrawals. To see spending as it happens, register a webhook with `POST /register-webhook`.
+Laso keeps spending history per product, so you read each product's list endpoint and merge the results by timestamp. `GET /get-account-balance` shows what is left, `GET /list-card-transactions` lists reloadable card spends, `GET /get-payment-status` lists Venmo and PayPal payouts, `POST /listBankingTransactions` lists bank transfers, and `GET /get-withdrawal-status` lists withdrawals. Approved partners can also see spending as it happens by registering a webhook with `POST /register-webhook`.
 
 ## What each endpoint covers
 
@@ -80,7 +80,7 @@ Each entry in `withdrawals` has `amount`, `asset`, `network`, `state`, `address`
 
 ## Step 3: Get each spend pushed to you
 
-Polling five endpoints works for a daily report. For a live feed, register a webhook once and Laso sends a signed POST for every account notification, including card orders, payouts and deposits.
+Polling five endpoints works for a daily report. Approved partners can get a live feed instead: register a webhook once and Laso sends a signed POST for every account notification, including card orders, payouts and deposits. Email support@laso.finance to request webhook access.
 
 ```bash
 curl -X POST https://laso.finance/register-webhook \

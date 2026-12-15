@@ -6,6 +6,13 @@ description: "Register a webhook URL so your agent receives every account notifi
 
 ## Overview
 
+<Note>
+  Webhooks are available to approved partners only. Email support@laso.finance
+  to request access for your accounts. Without access, `POST /register-webhook`
+  returns `403` with code `webhooks_not_enabled`, and your agent keeps polling
+  the status endpoints.
+</Note>
+
 Everything that notifies the account owner (banking application status changes, bank transfer and payout completions, agent wallet deposits, card orders, withdrawals) can also be delivered to your agent as a signed HTTP POST. Register a URL once with `POST /register-webhook` and every notification is POSTed to it, in addition to the owner's own channels (push, SMS, Telegram, in-app).
 
 This closes the polling gap: instead of re-fetching `listBankingTransactions` or `/get-withdrawal-status` on a timer, your harness reacts when the event actually happens. If your agent runtime cannot receive inbound HTTP, point the URL at whatever your harness provides for external events (for example a gateway webhook endpoint, a relay service, or a queue you drain), or keep polling; the status endpoints remain the source of truth.
@@ -35,7 +42,7 @@ curl -X POST https://laso.finance/register-webhook \
   verify delivery signatures. Re-registering rotates it.
 </Warning>
 
-The URL must be public HTTPS. One webhook per account: registering again replaces the URL, rotates the secret, and re-enables a registration that was auto-disabled.
+The account needs webhook access first; `GET /get-webhook` reports it as `available`. The URL must be public HTTPS on the default port, with a hostname rather than an IP address. One webhook per account: registering again replaces the URL, rotates the secret, and re-enables a registration that was auto-disabled.
 
 Registering fires a first signed test delivery (`type` of `notification.account`) at the new URL, and tells the account owner through their other channels that an agent registered a webhook.
 
@@ -58,7 +65,7 @@ Each notification arrives as a POST with a JSON body:
 
 `type` is `notification.` plus the category. Categories include `account`, `transaction`, `deposit`, `withdrawal`, `card`, `giftCard`, `refund`, and `balanceUpdate`.
 
-Deliveries time out after 10 seconds and are not retried. Respond with any 2xx quickly (do your processing after acknowledging). After 50 consecutive failures the registration is disabled; `GET /get-webhook` shows the failure counters, and re-registering re-enables it.
+Deliveries time out after 10 seconds and are not retried. Redirects are not followed, so a 3xx response counts as a failed delivery. Respond with any 2xx quickly (do your processing after acknowledging). After 50 consecutive failures the registration is disabled; `GET /get-webhook` shows the failure counters, and re-registering re-enables it.
 
 ## Verifying signatures
 
@@ -101,7 +108,9 @@ curl https://laso.finance/get-webhook \
   -H "Authorization: Bearer $ID_TOKEN"
 ```
 
-Returns the registered URL, `disabled` state, `consecutive_failures`, and the status, timestamp, and detail of the last delivery attempt. The secret is never returned here.
+Returns `available` (whether the account has webhook access), the registered URL, `disabled` state, `consecutive_failures`, and the status, timestamp, and detail of the last delivery attempt. The secret is never returned here.
+
+If webhook access is withdrawn from the account, deliveries stop at once, even with a registration still stored.
 
 `POST /delete-webhook` removes the registration. The owner keeps receiving notifications through their other channels; only the webhook deliveries stop.
 

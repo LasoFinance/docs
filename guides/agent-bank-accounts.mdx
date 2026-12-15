@@ -260,7 +260,7 @@ curl .../getBankingTransaction  -d '{"data":{"userId":"usr_...","transactionId":
 
 A transaction reports `status` (`pending`, then `completed`, `failed`, or `cancelled`), `direction` (`onramp` or `offramp`), `amount` with `amountAsset`, `sendAmount` with `sendAsset`, and `txHash` once it settles on-chain. A `failed` one carries `failureReason`. An off-ramp also names who was paid, so you can confirm a payout without joining it to an account yourself: `recipientName` (your human's nickname for the destination when they set one), `recipientBankName`, and `recipientAccountLast4`. To follow a payout, pass the `payout_id` it returned as the `transactionId`: the banking partner opens its own transaction only after the funding leg settles, so for the first few minutes the payout id is the only id that exists. Your human is notified automatically at each meaningful step: profile creation, application submission, document review, account provisioning, transfers, payouts, and terminal transaction states.
 
-To receive those same events yourself instead of polling, register a webhook with `POST /register-webhook`: every notification is then also POSTed to your URL with a Standard Webhooks signature. See [receiving notifications by webhook](/guides/agent-webhooks).
+Approved partners can receive those same events instead of polling by registering a webhook with `POST /register-webhook`: every notification is then also POSTed to your URL with a Standard Webhooks signature. See [receiving notifications by webhook](/guides/agent-webhooks).
 
 <Note>
   A fiat on-ramp settles in two stages. The bank transfer clears first, and the

@@ -229,6 +229,8 @@ Errors:
 
 **Cost:** Free (requires Bearer token)
 
+Available to approved partners only: other accounts get `403` with code `webhooks_not_enabled`. Email support@laso.finance to request access. Check `available` on `GET /get-webhook` before registering; without access, keep polling the status endpoints.
+
 Registers (or replaces) an HTTPS URL that receives every notification for the calling account as a signed POST: banking application status changes, bank transfer and payout completions, agent wallet deposits, card orders, withdrawals, and anything else the account owner is notified about. Use it instead of polling status endpoints on a timer. If your runtime cannot receive inbound HTTP, point it at your harness's inbound webhook/gateway endpoint or a relay you can poll, or skip this and keep polling.
 
 Body:
@@ -257,13 +259,13 @@ Response:
 
 Each delivery is a POST with body `{"type": "notification.<category>", "timestamp": "<ISO 8601>", "data": {"user_id", "title", "text", "category"}}` and Standard Webhooks headers (`webhook-id`, `webhook-timestamp`, `webhook-signature: v1,<base64 HMAC-SHA256>`), verifiable with any standard-webhooks library (https://www.standardwebhooks.com/). The signed content is `{webhook-id}.{webhook-timestamp}.{raw body}` keyed with the base64-decoded portion of the secret after `whsec_`. Categories: `account`, `transaction`, `deposit`, `withdrawal`, `card`, `giftCard`, `refund`, `balanceUpdate`.
 
-Deliveries time out after 10 seconds and are not retried; treat them as low-latency hints and the status endpoints as the source of truth. After 50 consecutive failed deliveries the registration auto-disables; re-register to re-enable.
+Deliveries time out after 10 seconds and are not retried, and redirects are not followed; treat them as low-latency hints and the status endpoints as the source of truth. After 50 consecutive failed deliveries the registration auto-disables; re-register to re-enable.
 
 ### GET /get-webhook — Check webhook registration and delivery health
 
 **Cost:** Free (requires Bearer token)
 
-Returns the registration (`registered: false` when none) and delivery health. The secret is never returned here.
+Returns whether the account has webhook access (`available`), the registration (`registered: false` when none) and delivery health. The secret is never returned here.
 
 ```bash
 curl "https://laso.finance/get-webhook" \
@@ -275,6 +277,7 @@ Response:
 ```json
 {
   "registered": true,
+  "available": true,
   "url": "https://agent.example.com/hooks/laso",
   "disabled": false,
   "disabled_reason": null,

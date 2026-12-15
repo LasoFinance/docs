@@ -63,7 +63,7 @@ curl "https://laso.finance/get-payment-status?payment_id=PAYMENT_ID" \
   -H "Authorization: Bearer $ID_TOKEN"
 ```
 
-`state` moves through `queued`, `awaiting-funding` and `in-process` to `complete`, `failed` or `cancelled`. Bank payouts are followed with `POST /getBankingTransaction` using the `userId` and `transactionId`. To be told instead of polling, register a signed callback with `POST /register-webhook`, described in [Webhooks](/guides/agent-webhooks).
+`state` moves through `queued`, `awaiting-funding` and `in-process` to `complete`, `failed` or `cancelled`. Bank payouts are followed with `POST /getBankingTransaction` using the `userId` and `transactionId`. Approved partners can be told instead of polling by registering a signed callback with `POST /register-webhook`, described in [Webhooks](/guides/agent-webhooks).
 
 ## What stays with a human
 
