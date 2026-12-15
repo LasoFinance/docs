@@ -1,6 +1,6 @@
 # auth.md
 
-_Docs version `f04e8e2de15e`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `5a366fbd270d`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 **How an agent obtains Laso Finance credentials.** Read this before calling any authenticated Laso endpoint.
 

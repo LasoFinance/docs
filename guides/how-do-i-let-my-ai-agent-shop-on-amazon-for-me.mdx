@@ -1,0 +1,136 @@
+---
+title: "How do I let my AI agent shop on Amazon for me?"
+sidebarTitle: "Let an agent shop on Amazon"
+description: "Your AI agent sends Laso a plain-language request like 'a 16 oz bag of Colombian ground coffee from Amazon', shows you the priced cart, and places the order with your own saved card after you approve it with your passkey. The route is free and needs no identity verification."
+---
+
+# How do I let my AI agent shop on Amazon for me?
+
+Give the agent a Laso API key and save your own card once. The agent then calls `POST /buy-with-saved-card` with what you want in plain language, gets back a priced Amazon cart, and places it only after you approve that exact cart with your passkey on your own device. The route is free, needs no identity verification, and Laso never sees your card number.
+
+The same call also shops Walmart, Target, Best Buy, DoorDash and other online merchants. The agent needs no browser, no Amazon login and no merchant integration of its own.
+
+## What you set up once
+
+1. **Create a Laso account and an API key for the agent.** The agent exchanges the key for a session at `POST /agentAuth`. The [agent quick start](/guides/agent-quick-start) covers it.
+2. **Save your card.** The agent calls `POST /create-saved-card-link` and sends you the `url`. You type a card you already own on that page and lock it with a passkey. The card is encrypted on your device. The agent polls `GET /get-saved-cards` until it appears. Details are in [saved card](/guides/saved-card).
+
+After that, each purchase is one short conversation.
+
+## An Amazon order, step by step
+
+### 1. The agent asks for a cart
+
+Send what to buy as `ask`, and the shipping address on the same first call. A cart is bound to the address it was shown for.
+
+```bash
+curl -X POST "https://laso.finance/buy-with-saved-card" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ask": "a 16 oz bag of Colombian ground coffee from Amazon",
+    "delivery_address": {
+      "street": "1900 Jefferson St",
+      "city": "San Francisco",
+      "state": "CA",
+      "zip": "94123",
+      "phone": "+14155550100",
+      "name": "Ada Lovelace"
+    }
+  }'
+```
+
+`street`, `city`, `state` and `zip` are required, and retail shipping also needs `phone`. The `zip` field takes a US ZIP or a Canadian postal code.
+
+If the request is vague, `status` comes back `needs_input` with a question in `reply`. The agent relays it to you and sends your answer as the next `ask` with the same `conversation_id`. Nothing can be charged during this back and forth.
+
+### 2. The agent shows you the cart
+
+```json
+{
+  "conversation_id": "conv_49ec10bf959bba5559e67bac",
+  "status": "needs_input",
+  "cart": {
+    "merchant_name": "Amazon",
+    "items": [
+      {
+        "name": "Cafe Quindio Medium Roast 100% Colombian Ground Coffee, 16 oz",
+        "quantity": 1,
+        "price_cents": 1899,
+        "product_id": "https://www.amazon.com/dp/B0C91LZ8PK"
+      }
+    ],
+    "total_cents": 1946,
+    "approved_ceiling_cents": 3073,
+    "hash": "5783c0c78f1c16a2"
+  }
+}
+```
+
+`total_cents` is the all-in price. `approved_ceiling_cents` is the most the merchant may charge once final tax and shipping settle, and anything unused is released. To change the order ("make it two bags"), the agent sends another `ask` and gets a new cart with a new `hash`.
+
+### 3. You approve, then the order is placed
+
+When you agree, the agent sends the cart's `hash` as `confirm`:
+
+```bash
+curl -X POST "https://laso.finance/buy-with-saved-card" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "conversation_id": "conv_49ec10bf959bba5559e67bac",
+    "confirm": "5783c0c78f1c16a2",
+    "delivery_address": { "street": "1900 Jefferson St", "city": "San Francisco", "state": "CA", "zip": "94123", "phone": "+14155550100", "name": "Ada Lovelace" }
+  }'
+```
+
+The reply is `awaiting_approval` with an `approval_url`. The agent sends you that link and never opens it itself. You approve with your passkey, the agent repeats the same confirm, and the reply is `order_placed` with an `order_id` and the `card_last4` that paid.
+
+A turn runs against the live merchant and can take up to two minutes. The call waits about 45 seconds. A slower turn returns `state: "running"` with a `turn_id`, which the agent polls with `GET /get-purchase-turn`. `GET /get-purchase-conversation` lists every order a conversation placed and its status.
+
+## What the agent can and cannot do
+
+- **It cannot spend on its own.** Every order pauses for your passkey approval, and a confirm only places the cart whose `hash` it names.
+- **It never holds a card number.** It sees the last four digits and nothing else.
+- **It cannot change the cart after you approve.** If the price or items move, the confirm returns `conflict` with `cart_changed`, and the agent shows you the new cart.
+
+The full status and error tables are in [buy with a saved card](/guides/saved-card-purchases).
+
+## Other ways to let an agent shop on Amazon
+
+- **Amazon's own shopping agent.** Amazon has tested a "Buy for Me" feature that buys from other brands' websites without leaving the Amazon Shopping app, with a subset of users ([TechCrunch](https://techcrunch.com/2025/04/03/amazons-new-ai-agent-will-shop-third-party-stores-for-you/)). It fits if you shop by hand in the Amazon app. It is not an API your own agent can call.
+- **A prepaid card bought with USDC.** If your agent already drives its own browser checkout and you want it to pay from a USDC balance, it can buy a Laso USA prepaid card for the exact total with `GET /get-card` (\$5 to \$1,000, no fee). See [USA prepaid card](/guides/usa-prepaid-card) and check that the store accepts the card first.
+- **A gift card for the store.** An agent can buy a store gift card with USDC through `GET /search-gift-cards` and `GET /order-gift-card` (\$5 to \$9,000, 4.8% standard fee) and redeem it to the account balance, if the store is in the catalog. See [how can an AI agent buy a gift card with USDC](/guides/how-can-an-ai-agent-buy-a-gift-card-with-usdc).
+
+The saved card route fits when the purchase should go on your own card and you want to see and approve every order.
+
+## FAQ
+
+### Can my AI agent buy things on Amazon without my credit card number?
+
+Yes. You type the card once on a page that encrypts it on your device, and the agent only ever sees the last four digits. Each order still needs your passkey approval.
+
+### Can an AI agent place an Amazon order without asking me first?
+
+No. A confirm always returns an `approval_url` that you open on your own device, and the order is placed only after you approve it with your passkey.
+
+### How much does it cost to let an agent shop for me this way?
+
+`POST /buy-with-saved-card` is free. You pay the merchant's own price, tax and shipping on your card, shown as `total_cents` in the cart before you approve.
+
+### Can the same agent order from Walmart, Target or DoorDash?
+
+Yes. The same call shops Walmart, Target, Best Buy, DoorDash and other online merchants. Name the store in `ask`.
+
+### Does it work outside the US?
+
+Delivery addresses take a US ZIP or a Canadian postal code.
+
+## Related
+
+- [Buy with a saved card](/guides/saved-card-purchases)
+- [Save the account holder's own card](/guides/saved-card)
+- [Agent quick start](/guides/agent-quick-start)
+- [API reference: buy-with-saved-card](/api-reference/shop-and-pay-with-the-holders-saved-card)
