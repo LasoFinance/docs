@@ -74,7 +74,7 @@ Once the issuer is linked, hand it the holder's Laso verification. The holder co
 
 1. `GET /get-card-issuer-identity` reports `shared` (whether the verification has been shared yet), `status`, and `required_fields`.
 2. `POST /share-card-issuer-identity` with `{"consent_accepted": true, "holder_ip": "203.0.113.24"}` shares it and records the holder's consent. Show the holder the card issuer's connection disclosure first. `holder_ip` is the holder's own public IP as your app saw it; the issuer asks for the applicant's own IP on every identity call.
-3. If `status` is `needs_information`, collect each field in `required_fields` from the holder and send them to `POST /submit-card-issuer-identity`. `prefill` carries values read from the verified ID document; show them to the holder to confirm rather than sending them unseen. A U.S. resident gives their SSN as `national_id_number`; anyone else gives the national ID or tax number printed on their ID.
+3. If `status` is `needs_information`, collect each field in `required_fields` from the holder and send them to `POST /submit-card-issuer-identity`. `prefill` carries values read from the verified ID document; show them to the holder to confirm rather than sending them unseen. When the document has no readable address, `address_country` is the document's issuing country, so ask the holder where they live. A U.S. resident gives their SSN as `national_id_number`; anyone else gives the national ID or tax number printed on their ID.
 
 ```bash
 curl -X POST "https://laso.finance/submit-card-issuer-identity" \
