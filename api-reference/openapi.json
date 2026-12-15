@@ -3,7 +3,7 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "f9db4c0aff42",
+    "x-docs-revision": "61ff51e08363",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
@@ -947,6 +947,350 @@
               "WWW-Authenticate": {
                 "$ref": "#/components/headers/WWW-Authenticate"
               },
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/get-card-notification-settings": {
+      "get": {
+        "operationId": "getCardNotificationSettings",
+        "summary": "Get card notification settings",
+        "description": "The card issuer emails the account holder about their **reloadable** card activity: each charge, a card created or closed, card details viewed, and a low balance. This returns which of those emails are on.\n\nChange them with `POST /update-card-notification-settings`, for example to turn off `transaction` when you send the account holder your own charge alerts.",
+        "tags": ["cards"],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Which card activity emails the account holder receives.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email_notifications": {
+                      "type": "object",
+                      "properties": {
+                        "transaction": {
+                          "type": "boolean",
+                          "description": "Email the account holder on each card charge."
+                        },
+                        "card_created": {
+                          "type": "boolean",
+                          "description": "Email when a new card is created."
+                        },
+                        "card_closed": {
+                          "type": "boolean",
+                          "description": "Email when a card is closed."
+                        },
+                        "card_details_accessed": {
+                          "type": "boolean",
+                          "description": "Email when a card's full number and security code are viewed."
+                        },
+                        "low_balance": {
+                          "type": "boolean",
+                          "description": "Email when a card balance drops below `low_balance_threshold`."
+                        },
+                        "low_balance_threshold": {
+                          "type": "number",
+                          "description": "Balance in US dollars below which the `low_balance` email is sent."
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "email_notifications": {
+                    "transaction": false,
+                    "card_created": true,
+                    "card_closed": true,
+                    "card_details_accessed": false,
+                    "low_balance": true,
+                    "low_balance_threshold": 5
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "400": {
+            "description": "No card issuer account is linked to this wallet (`code: not_linked`). The `note` says how to link one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "No card issuer account is linked to this wallet.",
+                  "code": "not_linked"
+                }
+              }
+            },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Missing or invalid Authorization header"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              },
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "403": {
+            "description": "Account is frozen. The response includes a `frozen_message` field explaining why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FrozenError"
+                },
+                "example": {
+                  "error": "Account is frozen",
+                  "frozen_message": "Your account is frozen pending a compliance review. Contact support@laso.finance."
+                }
+              }
+            },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/update-card-notification-settings": {
+      "post": {
+        "operationId": "updateCardNotificationSettings",
+        "summary": "Update card notification settings",
+        "description": "The card issuer emails the account holder about their **reloadable** card activity: each charge, a card created or closed, card details viewed, and a low balance. This turns any of them on or off. Send only the settings to change; the rest stay as they are. The response is the full set after the change.\n\nA partner that sends the account holder its own messages usually turns off `transaction` and `low_balance`.",
+        "tags": ["cards"],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "transaction": {
+                    "type": "boolean",
+                    "description": "Email the account holder on each card charge."
+                  },
+                  "card_created": {
+                    "type": "boolean",
+                    "description": "Email when a new card is created."
+                  },
+                  "card_closed": {
+                    "type": "boolean",
+                    "description": "Email when a card is closed."
+                  },
+                  "card_details_accessed": {
+                    "type": "boolean",
+                    "description": "Email when a card's full number and security code are viewed."
+                  },
+                  "low_balance": {
+                    "type": "boolean",
+                    "description": "Email when a card balance drops below `low_balance_threshold`."
+                  },
+                  "low_balance_threshold": {
+                    "type": "number",
+                    "description": "Balance in US dollars below which the `low_balance` email is sent."
+                  }
+                }
+              },
+              "example": {
+                "transaction": false,
+                "low_balance": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The settings after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email_notifications": {
+                      "type": "object",
+                      "properties": {
+                        "transaction": {
+                          "type": "boolean",
+                          "description": "Email the account holder on each card charge."
+                        },
+                        "card_created": {
+                          "type": "boolean",
+                          "description": "Email when a new card is created."
+                        },
+                        "card_closed": {
+                          "type": "boolean",
+                          "description": "Email when a card is closed."
+                        },
+                        "card_details_accessed": {
+                          "type": "boolean",
+                          "description": "Email when a card's full number and security code are viewed."
+                        },
+                        "low_balance": {
+                          "type": "boolean",
+                          "description": "Email when a card balance drops below `low_balance_threshold`."
+                        },
+                        "low_balance_threshold": {
+                          "type": "number",
+                          "description": "Balance in US dollars below which the `low_balance` email is sent."
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "email_notifications": {
+                    "transaction": false,
+                    "card_created": true,
+                    "card_closed": true,
+                    "card_details_accessed": false,
+                    "low_balance": true,
+                    "low_balance_threshold": 5
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown setting, a value of the wrong type, or an empty body (`invalid_notification_settings`), or no card issuer account linked (`not_linked`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "transaction must be true or false",
+                  "code": "invalid_notification_settings",
+                  "hint": "Send a JSON body with any of transaction, card_created, card_closed, card_details_accessed, low_balance as booleans and low_balance_threshold as a dollar amount, e.g. { \"transaction\": false }."
+                }
+              }
+            },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Missing or invalid Authorization header"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              },
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "403": {
+            "description": "Account is frozen. The response includes a `frozen_message` field explaining why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FrozenError"
+                },
+                "example": {
+                  "error": "Account is frozen",
+                  "frozen_message": "Your account is frozen pending a compliance review. Contact support@laso.finance."
+                }
+              }
+            },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "409": {
+            "description": "A request with this `Idempotency-Key` is still being processed (`code: idempotency_key_in_progress`). Wait a moment and retry with the same key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "A request with this Idempotency-Key is still being processed",
+                  "code": "idempotency_key_in_progress"
+                }
+              }
+            },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "422": {
+            "description": "The `Idempotency-Key` was already used for a different request body or route (`code: idempotency_key_reused`). Use a new key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Idempotency-Key reused with a different request",
+                  "code": "idempotency_key_reused"
+                }
+              }
+            },
+            "headers": {
               "X-Laso-Api-Version": {
                 "$ref": "#/components/headers/X-Laso-Api-Version"
               }

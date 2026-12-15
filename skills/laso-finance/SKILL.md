@@ -15,7 +15,7 @@ metadata:
 
 # Laso Finance
 
-_Docs version `f9db4c0aff42`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `61ff51e08363`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 Connect once, then load only the reference for the requested task. Setup does
 not require a purchase, a deposit, or reading the full API specification.
@@ -264,7 +264,7 @@ the tool schema or task reference does not answer the question.
   `/create-reloadable-card`, `/start-card-issuer-link`,
   `/verify-card-issuer-link`, `/disconnect-card-issuer`,
   `/share-card-issuer-identity`, `/submit-card-issuer-identity`,
-  `/fund-card-from-account-balance`, `/create-saved-card-link`, `/buy-with-saved-card`,
+  `/fund-card-from-account-balance`, `/update-card-notification-settings`, `/create-saved-card-link`, `/buy-with-saved-card`,
   `/cancel-intl-order`, `/refresh-card-data`, `/register-webhook`,
   `/delete-webhook`, `/payment-recipients`, and
   `/submit-verification-share`.

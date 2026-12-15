@@ -164,6 +164,20 @@ Omit `card_id` for every reloadable card on the account, and narrow with `limit`
 
 The same response carries `card_events`, which is the rest of the story. The card issuer reports spends and nothing else, so a list of purchases alone shows money leaving a balance that grows for no visible reason. Each event has an `event_type` of `deposit`, `limitChange`, `cardCreated`, `withdrawal`, or `withdrawalCompleted`, plus `amount` and `balance` for a deposit, `previous_spend_limit`/`new_spend_limit` for a limit change, and `amount`, `withdrawal_id` and `destination_address` for a withdrawal requested through `POST /withdraw-card-balance` and for the `withdrawalCompleted` event recorded when the issuer pays it out. Merge the two lists by `created_at` and you have the account holder's own view of the card. Skip a `deposit` that carries a `top_up_id`: that money is already the final leg of a `top_ups` row below, and counting both doubles it. A third list, `top_ups`, follows each top-up from `GET /fund-card-balance` or `POST /fund-card-from-account-balance` across its legs (`queued`, `paid`, `bridging`, `delivered`, `credited`, or `failed`) with the transaction hash behind each one, which is the same tracker the holder sees in the dashboard after adding money.
 
+## Activity emails
+
+The card issuer emails the account holder about their card activity: each charge, a card created or closed, card details viewed, and a low balance. `GET /get-card-notification-settings` returns which of those emails are on, and `POST /update-card-notification-settings` turns them on or off. Send only the settings to change:
+
+```bash
+curl -X POST "https://laso.finance/update-card-notification-settings" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"transaction": false, "low_balance": false}'
+```
+
+The settings are `transaction`, `card_created`, `card_closed`, `card_details_accessed` and `low_balance` (booleans), and `low_balance_threshold` in US dollars. Both routes answer with the full set under `email_notifications`.
+
 ## Withdrawing the balance
 
 Unspent money comes back off the card with `POST /withdraw-card-balance`. The balance behind a reloadable card is held by the card issuer, and this asks the issuer to pay part of it out as USDC on Base. With only an `amount`, the money goes to the holder's own Laso account balance:

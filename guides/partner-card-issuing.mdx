@@ -182,6 +182,20 @@ The response has `status: requested`, a `withdrawal_id`, and `destination` (`las
 
 Users can also withdraw themselves from the reloadable card page of the Laso dashboard.
 
+## 8. Turn off the card issuer's emails
+
+The card issuer emails the user about their card activity: each charge, a card created or closed, card details viewed, and a low balance. `GET /get-card-notification-settings` returns which of those emails are on, and `POST /update-card-notification-settings` turns them on or off. If you send the user your own charge and balance alerts, turn those off so they do not get two of each. Send only the settings to change:
+
+```bash
+curl -X POST "https://laso.finance/update-card-notification-settings" \
+  -H "Authorization: Bearer $USER_ID_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"transaction": false, "low_balance": false}'
+```
+
+The settings are `transaction`, `card_created`, `card_closed`, `card_details_accessed` and `low_balance` (booleans), and `low_balance_threshold` in US dollars. Both routes answer with the full set under `email_notifications`.
+
 ## Notifications
 
 Instead of polling, register a webhook per user with `POST /register-webhook`. Laso then sends a signed POST for card, deposit, and account events on that account. See [Agent webhooks](/guides/agent-webhooks).

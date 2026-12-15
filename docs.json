@@ -125,6 +125,8 @@
               "GET /get-card-data",
               "POST /create-reloadable-card",
               "GET /list-card-transactions",
+              "GET /get-card-notification-settings",
+              "POST /update-card-notification-settings",
               "GET /get-card-deposit-address",
               "GET /get-card-issuer-status",
               "POST /start-card-issuer-link",

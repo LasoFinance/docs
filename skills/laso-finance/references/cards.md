@@ -815,6 +815,49 @@ curl "https://laso.finance/list-card-transactions?card_id=card_abc123&limit=10" 
 
 `top_ups` tracks every top-up paid through `GET /fund-card-balance` across its legs. `status` is `paid` (payment settled, delivery not started), `bridging` (CCTP burn confirmed on Solana, mint pending; skipped for a payment made on Base), `delivered` (arrived on Base at the issuer, not yet posted), `credited` (posted to the balance; terminal) or `failed` (the bridge could not complete; the payment credited the Laso account balance instead, so retry or `POST /withdraw`). The transaction hash behind each leg appears as it lands: `payment_transaction_hash`, `bridge_transaction_hash` (absent for a payment made on Base, which needs no bridge) and `mint_transaction_hash`. A `deposit` card event matched to a top-up carries its `top_up_id`, so do not count the two as separate deposits.
 
+### GET /get-card-notification-settings — Read card activity emails
+
+**Free** (Bearer token). The card issuer emails the account holder about their reloadable card activity. This returns which of those emails are on.
+
+```bash
+curl "https://laso.finance/get-card-notification-settings" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+```json
+{
+  "email_notifications": {
+    "transaction": false,
+    "card_created": true,
+    "card_closed": true,
+    "card_details_accessed": false,
+    "low_balance": true,
+    "low_balance_threshold": 5
+  }
+}
+```
+
+- `transaction`: an email on each card charge.
+- `card_created` / `card_closed`: an email when a card is created or closed.
+- `card_details_accessed`: an email when a card's full number and security code are viewed.
+- `low_balance`: an email when a card balance drops below `low_balance_threshold` (US dollars).
+
+If no card issuer account is linked, the route answers `400` with `code: not_linked`.
+
+### POST /update-card-notification-settings — Turn card activity emails on or off
+
+**Free** (Bearer token, send an `Idempotency-Key`). Send only the settings to change, using the names above; the rest stay as they are. The response is the full set after the change, in the same shape as the GET.
+
+```bash
+curl -X POST "https://laso.finance/update-card-notification-settings" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"transaction": false, "low_balance": false}'
+```
+
+A partner that sends the account holder its own charge and balance alerts usually turns off `transaction` and `low_balance`. An unknown setting or a value of the wrong type answers `400` with `code: invalid_notification_settings`.
+
 ### POST /refresh-card-data — Trigger a card data refresh
 
 **Cost:** Free (requires Bearer token)
