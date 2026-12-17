@@ -171,7 +171,7 @@ Prepaid cards for users outside the United States who need global spending capab
 
 **Fees:**
 - Deposit fee: 3.8% at purchase
-- Currency exchange fee: ~2% on non-USD transactions (USD transactions have no FX fee)
+- Currency exchange markup: 2.5–3% on non-USD transactions (USD transactions have no FX fee)
 
 ### 3. Canadian Non-Reloadable Cards
 
@@ -353,7 +353,7 @@ Your virtual card details (number, expiry, CVV) are immediately available. Add t
 | Fee Type | Amount | Description |
 |----------|--------|-------------|
 | Card Purchase Fee | 3.8% | Single fee at issuance |
-| Currency Exchange | ~2% | Applied only for non-USD transactions |
+| Currency Exchange | 2.5–3% | Applied only for non-USD transactions |
 | Transaction Fee | $0 | No per-purchase fees |
 | Decline Fee | $0 | No charge for declined transactions |
 
@@ -378,7 +378,7 @@ Your virtual card details (number, expiry, CVV) are immediately available. Add t
 |---------|-----|
 | USA Non-Reloadable | 0% |
 | Canadian Non-Reloadable | 0% |
-| International Non-Reloadable | 3.8% + ~2% FX on non-USD |
+| International Non-Reloadable | 3.8% + 2.5–3% FX on non-USD |
 | Reloadable | 0% |
 | Push to Card (USD, EUR, GBP Debit) | 4.8%, min 1.50 in the transfer currency |
 
