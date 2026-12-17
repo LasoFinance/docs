@@ -9,10 +9,10 @@ Users anywhere the card issuer supports can hold a card. A U.S. resident gives t
 
 ## Where the card is available
 
-Eligibility follows where the user lives and their nationality, not where they spend. The card issuer approves each user individually and publishes no fixed country list, so check these before you offer the card:
+Eligibility follows where the user lives and their nationality, not where they spend. The card issuer approves each user individually, so check these before you offer the card:
 
 - **U.S. states:** residents of Arizona, Delaware, Georgia, Maryland, Nevada, Tennessee, and Washington are declined.
-- **Countries:** users with a Chinese passport or a China address are declined, as are residents of the countries Laso does not serve.
+- **Countries:** residents of Belarus, China (Mainland), Cuba, India, Iran, Iraq, Israel, Myanmar, Nepal, Nicaragua, North Korea, Russia, Syria, Turkey, Ukraine, Venezuela, and Vietnam are declined, as are users with a Chinese passport.
 
 `GET /get-supported-countries` returns the same exclusions under the `reloadable_card` product (`unavailable_us_states` and `unavailable_countries`), so you can read them at runtime. A user outside those lists can still be declined. A decline arrives as `status: rejected` in step 4 and is final: sharing again or resubmitting details does not change it.
 

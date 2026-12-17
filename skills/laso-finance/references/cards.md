@@ -424,7 +424,7 @@ Verifying when already linked returns `{"status": "linked"}`, so a retry after a
 
 ### Sharing identity with the card issuer
 
-**Where it is available.** Residents of Arizona, Delaware, Georgia, Maryland, Nevada, Tennessee, and Washington are declined, as are holders with a Chinese passport or a China address. The card issuer publishes no fixed country list and decides each holder on nationality and home address, so check `GET /get-supported-countries` (`reloadable_card`) before starting setup, and tell the account holder if they are excluded rather than walking them through it.
+**Where it is available.** Residents of Belarus, China (Mainland), Cuba, India, Iran, Iraq, Israel, Myanmar, Nepal, Nicaragua, North Korea, Russia, Syria, Turkey, Ukraine, Venezuela, and Vietnam, and of the U.S. states Arizona, Delaware, Georgia, Maryland, Nevada, Tennessee, and Washington, are declined, as are holders with a Chinese passport. The card issuer decides each holder on nationality and home address, so a holder elsewhere can still be declined. Check `GET /get-supported-countries` (`reloadable_card`) before starting setup, and tell the account holder if they are excluded rather than walking them through it.
 
 **Free** (Bearer token). After linking, the card issuer runs its own identity check before cards can be created. It accepts the account holder's Laso verification, so the holder uploads nothing and does no second face scan. Every route here needs the card issuer linked (`400 not_linked` otherwise).
 

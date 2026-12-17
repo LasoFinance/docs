@@ -3,7 +3,7 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "5a366fbd270d",
+    "x-docs-revision": "25a78e2a7024",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
@@ -2072,7 +2072,7 @@
       "get": {
         "operationId": "getCardIssuerIdentity",
         "summary": "Check the card issuer's identity status",
-        "description": "Reports where the account holder stands with the card issuer's own identity check, the step between linking the card issuer and funding a reloadable card. The card issuer accepts the account holder's existing Laso identity verification, so there is nothing to upload and no second face scan.\n\nRead `shared` first: until it is `true`, call `POST /share-card-issuer-identity`. After a share, `status` says what is next: `needs_information` lists `required_fields` to send to `POST /submit-card-issuer-identity` (with `prefill` values read from the verified ID document), `pending` means poll this route, `approved` means fund the balance and create cards, and `rejected` is final.\n\nThe card issuer serves cardholders outside the United States; a U.S. resident is asked for their SSN, and anyone else for the national ID or tax number on their ID.\n\n**Where it is available.** Eligibility follows where the account holder lives and their nationality, not where they spend. Holders resident in Arizona, Delaware, Georgia, Maryland, Nevada, Tennessee, and Washington are declined, as are holders with a Chinese passport or a China address. The card issuer publishes no fixed country list and decides each holder individually; `GET /get-supported-countries` lists the known exclusions under `reloadable_card`.\n\nRequires the card issuer to be linked (`GET /get-card-issuer-status` reads `linked`). **This route is free.**",
+        "description": "Reports where the account holder stands with the card issuer's own identity check, the step between linking the card issuer and funding a reloadable card. The card issuer accepts the account holder's existing Laso identity verification, so there is nothing to upload and no second face scan.\n\nRead `shared` first: until it is `true`, call `POST /share-card-issuer-identity`. After a share, `status` says what is next: `needs_information` lists `required_fields` to send to `POST /submit-card-issuer-identity` (with `prefill` values read from the verified ID document), `pending` means poll this route, `approved` means fund the balance and create cards, and `rejected` is final.\n\nThe card issuer serves cardholders outside the United States; a U.S. resident is asked for their SSN, and anyone else for the national ID or tax number on their ID.\n\n**Where it is available.** Eligibility follows where the account holder lives and their nationality, not where they spend. Holders resident in Belarus, China (Mainland), Cuba, India, Iran, Iraq, Israel, Myanmar, Nepal, Nicaragua, North Korea, Russia, Syria, Turkey, Ukraine, Venezuela, and Vietnam, or in the U.S. states Arizona, Delaware, Georgia, Maryland, Nevada, Tennessee, and Washington, are declined, as are holders with a Chinese passport. The card issuer decides each holder individually, so a holder elsewhere can still be declined; `GET /get-supported-countries` lists these exclusions under `reloadable_card`.\n\nRequires the card issuer to be linked (`GET /get-card-issuer-status` reads `linked`). **This route is free.**",
         "tags": ["cards"],
         "security": [
           {
@@ -2225,7 +2225,7 @@
       "post": {
         "operationId": "shareCardIssuerIdentity",
         "summary": "Share the Laso identity verification with the card issuer",
-        "description": "Shares the account holder's Laso identity verification with the card issuer and records their consent, the dashboard's \"Share verification\" step. The card issuer imports the verified ID document and liveness check, so the account holder uploads nothing and does no second face scan.\n\n**Consent.** Sharing records the account holder's consent with the card issuer. Show them the card issuer's connection disclosure, and send `consent_accepted: true` only once they have accepted it.\n\n**Order.** The account must have passed Laso identity verification (`GET /get-kyc-status`, or a partner verification imported with `POST /submit-verification-share`), and the card issuer must be linked. A `200` can still carry `status: rejected`: the card issuer runs its own screening on every share. Most shares land on `needs_information`; send the listed fields to `POST /submit-card-issuer-identity`.\n\n**Where it is available.** Eligibility follows where the account holder lives and their nationality, not where they spend. Holders resident in Arizona, Delaware, Georgia, Maryland, Nevada, Tennessee, and Washington are declined, as are holders with a Chinese passport or a China address. The card issuer publishes no fixed country list and decides each holder individually; `GET /get-supported-countries` lists the known exclusions under `reloadable_card`.\n\nSend `holder_ip` with the account holder's own public IP so the screening sees where they are.\n\nAccepts an `Idempotency-Key` header. **This route is free.**",
+        "description": "Shares the account holder's Laso identity verification with the card issuer and records their consent, the dashboard's \"Share verification\" step. The card issuer imports the verified ID document and liveness check, so the account holder uploads nothing and does no second face scan.\n\n**Consent.** Sharing records the account holder's consent with the card issuer. Show them the card issuer's connection disclosure, and send `consent_accepted: true` only once they have accepted it.\n\n**Order.** The account must have passed Laso identity verification (`GET /get-kyc-status`, or a partner verification imported with `POST /submit-verification-share`), and the card issuer must be linked. A `200` can still carry `status: rejected`: the card issuer runs its own screening on every share. Most shares land on `needs_information`; send the listed fields to `POST /submit-card-issuer-identity`.\n\n**Where it is available.** Eligibility follows where the account holder lives and their nationality, not where they spend. Holders resident in Belarus, China (Mainland), Cuba, India, Iran, Iraq, Israel, Myanmar, Nepal, Nicaragua, North Korea, Russia, Syria, Turkey, Ukraine, Venezuela, and Vietnam, or in the U.S. states Arizona, Delaware, Georgia, Maryland, Nevada, Tennessee, and Washington, are declined, as are holders with a Chinese passport. The card issuer decides each holder individually, so a holder elsewhere can still be declined; `GET /get-supported-countries` lists these exclusions under `reloadable_card`.\n\nSend `holder_ip` with the account holder's own public IP so the screening sees where they are.\n\nAccepts an `Idempotency-Key` header. **This route is free.**",
         "tags": ["cards"],
         "security": [
           {
@@ -4768,8 +4768,12 @@
               "application/json": {
                 "schema": {
                   "oneOf": [
-                    { "$ref": "#/components/schemas/Error" },
-                    { "$ref": "#/components/schemas/FrozenError" }
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FrozenError"
+                    }
                   ]
                 },
                 "example": {
@@ -6440,33 +6444,23 @@
                       "route": "/create-reloadable-card",
                       "countries": null,
                       "unavailable_countries": [
-                        "AF",
-                        "AL",
-                        "BA",
-                        "BI",
                         "BY",
-                        "CD",
-                        "CF",
                         "CN",
                         "CU",
-                        "ET",
+                        "IL",
+                        "IN",
                         "IQ",
                         "IR",
                         "KP",
-                        "LB",
-                        "LY",
-                        "ML",
                         "MM",
                         "NI",
+                        "NP",
                         "RU",
-                        "SD",
-                        "SO",
-                        "SS",
                         "SY",
+                        "TR",
                         "UA",
                         "VE",
-                        "YE",
-                        "ZW"
+                        "VN"
                       ],
                       "unavailable_us_states": [
                         "AZ",
@@ -6477,7 +6471,7 @@
                         "TN",
                         "WA"
                       ],
-                      "note": "Where the account holder lives decides eligibility, not where they spend. The card issuer approves each holder on their nationality and home address and publishes no fixed country list, so a holder outside unavailable_countries can still be declined. Holders resident in unavailable_us_states (ISO 3166-2 subdivision codes) are declined. A decline is final and shows as status rejected on GET /get-card-issuer-identity."
+                      "note": "Where the account holder lives decides eligibility, not where they spend. The card issuer approves each holder on their nationality and home address, so a holder outside unavailable_countries can still be declined. Holders resident in unavailable_us_states (ISO 3166-2 subdivision codes) are declined. A decline is final and shows as status rejected on GET /get-card-issuer-identity."
                     },
                     {
                       "product": "push_to_card",
