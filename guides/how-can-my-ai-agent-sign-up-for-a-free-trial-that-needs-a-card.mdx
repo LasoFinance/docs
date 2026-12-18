@@ -1,0 +1,122 @@
+---
+title: "How can my AI agent sign up for a free trial that needs a card?"
+sidebarTitle: "Free trial that needs a card"
+description: "Give the agent a Laso reloadable card loaded with only a few dollars. It enters the card at the trial signup, and if the trial converts before anyone cancels, a charge larger than the card balance is declined in full. Creating the card is free."
+---
+
+# How can my AI agent sign up for a free trial that needs a card?
+
+Give the agent its own Laso reloadable card loaded with a small amount, and have it enter that card at the trial signup. Creating the card with `POST /create-reloadable-card` is free, and the card stays open so the merchant can keep it on file. If the trial converts to a paid plan before anyone cancels, a charge larger than the card balance is declined in full, so the most the trial can ever cost is what you loaded.
+
+The account holder does a one-time setup first (identity verification and linking the card issuer). After that the agent creates, funds and reads cards on its own.
+
+## Why a reloadable card
+
+A free trial that asks for a card keeps the card on file and charges it when the trial ends. Only the reloadable card fits that. The single-load prepaid cards (USA and international) have a fixed balance:
+
+| Card             | Route                            | Fits a trial signup? | Why                                                                                                                                                 |
+| ---------------- | -------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reloadable card  | `POST /create-reloadable-card`   | Yes                  | Stays open across charges, can be topped up if you keep the subscription, and is the card Laso recommends for subscriptions and cards kept on file. |
+| USA prepaid card | `GET /get-card` (\$5 to \$1,000) | No                   | Fixed balance that cannot be topped up. Merchants that keep a card on file and bill later decline it or fail the later charges.                     |
+
+## What the account holder sets up once
+
+1. **Identity verification.** The reloadable card is the one Laso card that requires it. The agent reads `GET /get-kyc-status` and, if needed, hands the holder the link from `GET /get-kyc-link`.
+2. **Link the card issuer.** The agent calls `POST /start-card-issuer-link`, the issuer sends the holder a one-time code, and the holder types it in. The agent completes it with `POST /verify-card-issuer-link`.
+3. **Share the verification with the card issuer** with `POST /share-card-issuer-identity`.
+
+Each step, with the exact request bodies, is in the [reloadable card guide](/guides/reloadable-card). The card is not available everywhere: `GET /get-supported-countries` lists the known exclusions under `reloadable_card`.
+
+## Signing up for a trial, step by step
+
+### 1. Check the merchant
+
+```bash
+curl "https://laso.finance/search-merchants?q=notion&card_type=Reloadable" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+Each result is `accepted`, `not_accepted` or `unknown`, from charges Laso users have already tried. A merchant that is missing or `unknown` has not been tried yet, which does not mean the card will fail there.
+
+### 2. Fund the balance
+
+The card draws on the holder's balance with the card issuer. If the account already holds USDC, move some onto that balance for free:
+
+```bash
+curl -X POST "https://laso.finance/fund-card-from-account-balance" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"amount": 5}'
+```
+
+The amount is \$5 to \$10,000. Wait until the top-up shows `credited` under `top_ups` in `GET /list-card-transactions`. To pay in new USDC from Base or Solana instead, use `GET /fund-card-balance?amount=5`, which has no fee: the full amount lands on the balance.
+
+### 3. Create a small card for the trial
+
+```bash
+curl -X POST "https://laso.finance/create-reloadable-card" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"usd_amount": 2}'
+```
+
+`usd_amount` is in dollars, minimum \$1. Load just enough to cover any temporary authorization the merchant says it places at signup. The reply has the new `card_id`, `last4`, `expiry`, `balance` and `reusable: true`. A `402` means the issuer balance is short, so go back to step 2.
+
+### 4. Read the card number and enter it at signup
+
+```bash
+curl "https://laso.finance/get-card-data?card_id=$CARD_ID" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+A card created through `POST /create-reloadable-card` returns `card_details` directly. The agent enters the number, expiry and CVV in the trial's signup form. The card has no billing address of its own (`billing_address` is null). If the form asks for one, use the address the account holder gave at identity verification, since the card is checked against it and a mismatch is the most common decline on a card with funds.
+
+### 5. Watch for the conversion charge
+
+```bash
+curl "https://laso.finance/list-card-transactions?card_id=$CARD_ID" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+Each entry in `transactions` has `merchant`, `amount`, `status` (`pending`, `settled`, `declined` and so on) and `created_at`. A `declined` charge from the trial's merchant means the trial tried to convert and the card stopped it.
+
+## Keeping or ending the trial
+
+- **To keep the service,** top the balance up with `POST /fund-card-from-account-balance` or `GET /fund-card-balance` before the trial ends. The same card keeps working, so the merchant needs no new card.
+- **To end it,** the agent cancels the subscription in the merchant's own account settings before the trial ends. The small balance is the backstop if it forgets: there are no partial approvals, so a charge larger than the balance is declined in full.
+- **To get unspent money back,** `POST /withdraw-card-balance` pays the issuer balance out. See [reloadable card](/guides/reloadable-card).
+
+## Other ways to get through a card-required trial
+
+- **Pick a service with a cardless trial.** Some billing platforms let a merchant offer trials without payment details, such as [Paddle's cardless trials](https://developer.paddle.com/build/subscriptions/cardless-trials). If the service offers one, the agent needs no card at all.
+- **Have the account holder enter their own card.** This fits when the trial will turn into a subscription the holder pays for anyway. The agent stops at the payment step and hands the signup to the holder.
+
+## FAQ
+
+### How do I stop my AI agent's free trial from turning into a paid subscription?
+
+Have the agent cancel in the merchant's account settings before the trial ends, and load the agent's reloadable card with only a few dollars. If nobody cancels, a conversion charge larger than the card balance is declined in full.
+
+### Can I give my agent a virtual card just for signing up to SaaS trials?
+
+Yes. `POST /create-reloadable-card` creates a separate card each time, for free, so the agent can use one card per trial and you can see each merchant's charges with `GET /list-card-transactions?card_id=...`.
+
+### Will a prepaid card work for a free trial signup?
+
+The Laso USA prepaid card has a fixed balance and cannot be topped up, and merchants that keep a card on file and bill later decline it or fail the later charges. Use the reloadable card for trials and subscriptions.
+
+### How much does it cost to give my agent a card for trials?
+
+Creating a reloadable card is free, and topping it up through `GET /fund-card-balance` or `POST /fund-card-from-account-balance` adds no fee. You pay only what the merchant charges. Current fees are at `GET /get-pricing`.
+
+### Can my agent keep the subscription after the trial ends?
+
+Yes. Top up the issuer balance before the trial ends and the same card pays the renewal, since a reloadable card stays open across charges.
+
+## Related
+
+- [Reloadable card](/guides/reloadable-card)
+- [Check if a store accepts the card](/api-reference/search-merchant-spend-data)
+- [See everything your AI agent spent money on](/guides/how-do-i-see-everything-my-ai-agent-spent-money-on)
+- [API reference: create-reloadable-card](/api-reference/create-a-reloadable-card)
