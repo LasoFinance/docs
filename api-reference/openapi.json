@@ -3,7 +3,7 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "9b727d52a1e9",
+    "x-docs-revision": "caa8e54d2d66",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
@@ -532,7 +532,7 @@
       "get": {
         "operationId": "getCardData",
         "summary": "Get card details",
-        "description": "Returns the current status and details of card orders. If `card_id` is provided, returns a single card, looked up across U.S. non-reloadable, international non-reloadable, and reloadable cards. If omitted, returns all cards of the given `card_type` for the authenticated user; `card_type` defaults to `Non-Reloadable U.S.` when omitted, so existing callers see unchanged behavior. Pass `card_type=Non-Reloadable International` to list international cards, or `card_type=Reloadable` to list reloadable cards.\n\nFor U.S. non-reloadable cards, details take ~7-10 seconds to become available after ordering; poll every 2-3 seconds until `status` is `\"ready\"`, then read `card_details`. For international non-reloadable cards, the order is `queued` until an admin fulfills it (typically within 24 hours), after which `card_details` is populated.\n\nFor international cards, the `card_id` returned by `/order-intl-card` is a queue id. After admin fulfillment, the issuer's transaction id becomes the new `card_id` and the original queue id is preserved on the card as `queued_order_card_id`. You can keep polling `/get-card-data?card_id=<original-queue-id>` and it will resolve to the fulfilled card.\n\n**Reloadable cards** are a separate product, set up by the account holder in the Laso dashboard rather than ordered through this API. They are reusable (a `multi_use` card stays open across charges until its limit is spent) and can be topped up, unlike the single-load non-reloadable cards. Listing them returns `balance`, `spend_limit`, `last4`, `expiry`, and `reusable`. If the wallet has no card issuer account linked, the list is empty and a `note` explains how the holder sets one up.\n\nReading a reloadable card's **number and CVV** is gated by the card issuer, and which gate applies depends on who issued it. Request the card by `card_id`; the response carries exactly one of three fields. `card_details` is the normal result for a card created through `/create-reloadable-card`, which Laso issues on the holder's behalf and can read for them directly — no approval step is involved. `details_approval` with `status: \"pending\"` and an `approval_id` appears only for a card the holder created in a DIFFERENT app: the issuer has emailed them an approve/deny link, and once they approve you retry as `GET /get-card-data?card_id=<CARD_ID>&approval_id=<APPROVAL_ID>` to receive `card_details`. `details_error` means the issuer could not return the number; retry shortly, and if it persists the holder can read the card in the dashboard. Spend the card by entering its number, expiry, and CVV at the merchant's checkout. `billing_address` is null on these cards and always will be — the issuer holds no billing address for a card. If a merchant requires one, use the address the account holder gave at identity verification (ask them; do not guess), since these cards are AVS-checked against it and a mismatch is the most common decline on a card that has funds. A card with `reusable: true` stays open after an approved charge and can be spent again up to its remaining `balance`; a charge larger than the balance is declined in full, as there are no partial approvals.\n\nRequires a Bearer token from `/auth` or `/get-card`.",
+        "description": "Returns the current status and details of card orders. If `card_id` is provided, returns a single card, looked up across U.S. non-reloadable, international non-reloadable, gift card, and reloadable cards. If omitted, returns all cards of the given `card_type` for the authenticated user; `card_type` defaults to `Non-Reloadable U.S.` when omitted, so existing callers see unchanged behavior. Pass `card_type=Non-Reloadable International` to list international cards, `card_type=Reloadable` to list reloadable cards, or `card_type=Gift Card` to list gift cards.\n\nFor U.S. non-reloadable cards, details take ~7-10 seconds to become available after ordering; poll every 2-3 seconds until `status` is `\"ready\"`, then read `card_details`. For international non-reloadable cards, the order is `queued` until an admin fulfills it (typically within 24 hours), after which `card_details` is populated.\n\nFor international cards, the `card_id` returned by `/order-intl-card` is a queue id. After admin fulfillment, the issuer's transaction id becomes the new `card_id` and the original queue id is preserved on the card as `queued_order_card_id`. You can keep polling `/get-card-data?card_id=<original-queue-id>` and it will resolve to the fulfilled card.\n\n**Gift cards** ordered with `/order-gift-card` stay readable after the order, so an agent that lost the order response can recover it without ordering again. `card_type=Gift Card` lists the gift cards the account ordered with `/order-gift-card` or in the Laso dashboard, newest first (older Airbnb gift cards bought on the dashboard's dedicated Airbnb page are not included), with `redemption_url`, `redemption_code` and `pin_code` null on every card; read the one card you need by `card_id` to get them. Each has the same fields as the `gift_card` object `/order-gift-card` returns (`GiftCardOrder`): `card_id`, `laso_server_id`, `amount` and `currency` (the face value in the product's own currency), `country`, `redemption_url`, `redemption_code`, `pin_code`, `status`, and `timestamp`. `status` is the state recorded on the order: `completed` for a fulfilled order, `cancelled` when a cancellation was recorded, `refunded` when a refund was recorded, or `archived` when the account holder archived the card in the dashboard, which marks it used. The redemption URL, code and PIN are returned only when one `completed` card is read by `card_id`, and only the ones the order stored; they are null for a `cancelled`, `refunded` or `archived` card. Do not redeem a `cancelled` or `refunded` card.\n\nEvery response carries `Cache-Control: no-store`, since it can hold card numbers, CVVs and gift card codes.\n\n**Reloadable cards** are a separate product, set up by the account holder in the Laso dashboard rather than ordered through this API. They are reusable (a `multi_use` card stays open across charges until its limit is spent) and can be topped up, unlike the single-load non-reloadable cards. Listing them returns `balance`, `spend_limit`, `last4`, `expiry`, and `reusable`. If the wallet has no card issuer account linked, the list is empty and a `note` explains how the holder sets one up.\n\nReading a reloadable card's **number and CVV** is gated by the card issuer, and which gate applies depends on who issued it. Request the card by `card_id`; the response carries exactly one of three fields. `card_details` is the normal result for a card created through `/create-reloadable-card`, which Laso issues on the holder's behalf and can read for them directly — no approval step is involved. `details_approval` with `status: \"pending\"` and an `approval_id` appears only for a card the holder created in a DIFFERENT app: the issuer has emailed them an approve/deny link, and once they approve you retry as `GET /get-card-data?card_id=<CARD_ID>&approval_id=<APPROVAL_ID>` to receive `card_details`. `details_error` means the issuer could not return the number; retry shortly, and if it persists the holder can read the card in the dashboard. Spend the card by entering its number, expiry, and CVV at the merchant's checkout. `billing_address` is null on these cards and always will be — the issuer holds no billing address for a card. If a merchant requires one, use the address the account holder gave at identity verification (ask them; do not guess), since these cards are AVS-checked against it and a mismatch is the most common decline on a card that has funds. A card with `reusable: true` stays open after an approved charge and can be spent again up to its remaining `balance`; a charge larger than the balance is declined in full, as there are no partial approvals.\n\nRequires a Bearer token from `/auth` or `/get-card`.",
         "security": [
           {
             "BearerAuth": []
@@ -543,7 +543,7 @@
             "name": "card_id",
             "in": "query",
             "required": false,
-            "description": "The card ID returned from `/get-card` or `/order-intl-card`, or a reloadable card's id from `card_type=Reloadable`. Looked up across all three card types. If omitted, returns all cards of `card_type`.",
+            "description": "The card ID returned from `/get-card`, `/order-intl-card`, or `/order-gift-card`, or a reloadable card's id from `card_type=Reloadable`. Looked up across all four card types. If omitted, returns all cards of `card_type`.",
             "schema": {
               "type": "string"
             }
@@ -552,13 +552,14 @@
             "name": "card_type",
             "in": "query",
             "required": false,
-            "description": "When listing all cards (no `card_id`), filters by card type. Defaults to `Non-Reloadable U.S.` if omitted (preserves existing client behavior). Pass `Non-Reloadable International` to list international cards, or `Reloadable` to list reloadable cards.",
+            "description": "When listing all cards (no `card_id`), filters by card type. Defaults to `Non-Reloadable U.S.` if omitted (preserves existing client behavior). Pass `Non-Reloadable International` to list international cards, `Reloadable` to list reloadable cards, or `Gift Card` to list gift cards.",
             "schema": {
               "type": "string",
               "enum": [
                 "Non-Reloadable U.S.",
                 "Non-Reloadable International",
-                "Reloadable"
+                "Reloadable",
+                "Gift Card"
               ],
               "default": "Non-Reloadable U.S."
             }
@@ -575,21 +576,46 @@
         ],
         "responses": {
           "200": {
-            "description": "Card status and details. Returns a single `CardData` object when `card_id` is provided, or `{ \"cards\": CardData[] }` when omitted.",
+            "description": "Card status and details. Returns a single card when `card_id` is provided, or `{ \"cards\": [...] }` when omitted. Gift cards use the `GiftCardOrder` shape; every other card type uses `CardData` and carries `card_type`.",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/CardData"
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/CardData"
+                        },
+                        {
+                          "required": ["card_type"]
+                        }
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/GiftCardOrder"
                     },
                     {
                       "type": "object",
+                      "required": ["cards"],
                       "properties": {
                         "cards": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/CardData"
+                            "oneOf": [
+                              {
+                                "allOf": [
+                                  {
+                                    "$ref": "#/components/schemas/CardData"
+                                  },
+                                  {
+                                    "required": ["card_type"]
+                                  }
+                                ]
+                              },
+                              {
+                                "$ref": "#/components/schemas/GiftCardOrder"
+                              }
+                            ]
                           }
                         }
                       }
@@ -605,14 +631,14 @@
             }
           },
           "400": {
-            "description": "Invalid card_type. Must be \"Non-Reloadable\" or \"Non-Reloadable International\" when provided.",
+            "description": "Invalid card_type (must be \"Non-Reloadable U.S.\", \"Non-Reloadable International\", \"Reloadable\", or \"Gift Card\" when provided), or `card_id` given more than once (`code: \"invalid_card_id\"`).",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 },
                 "example": {
-                  "error": "card_type must be \"Non-Reloadable\" or \"Non-Reloadable International\" when provided. Received: foo"
+                  "error": "card_type must be \"Non-Reloadable U.S.\", \"Non-Reloadable International\", \"Reloadable\", or \"Gift Card\" when provided. Received: foo"
                 }
               }
             },
@@ -13009,7 +13035,7 @@
         "description": "Response from `/get-card-data`. Three card types share this shape and each populates a different subset.\n\n**Non-reloadable (U.S. and International):** when `status` is `ready`, `card_details` carries the number, CVV, and expiry. International cards add `label`, `charged_usd_amount`, `fees_paid`, `state`, `balance_update_requested_timestamp`, and `queued_order_card_id`.\n\n**Reloadable:** returns `last4`, `expiry`, `balance`, `spend_limit`, `reusable`, `issuer_status`, `created_at`, and `expires_at` instead of the `usd_amount`/`timestamp` fields above. Reading its number and CVV is gated by the card issuer, so exactly one of `card_details`, `details_approval`, or `details_error` is present on a single-card lookup.",
         "properties": {
           "card_id": {
-            "type": "string"
+            "type": ["string", "null"]
           },
           "card_type": {
             "type": "string",
@@ -13028,9 +13054,8 @@
             "example": "US"
           },
           "label": {
-            "type": "string",
-            "description": "International cards only. User-supplied label, may be empty.",
-            "nullable": true
+            "type": ["string", "null"],
+            "description": "International cards only. User-supplied label, may be empty."
           },
           "charged_usd_amount": {
             "type": "number",
@@ -13054,13 +13079,11 @@
             ]
           },
           "balance_update_requested_timestamp": {
-            "type": "number",
-            "nullable": true,
+            "type": ["number", "null"],
             "description": "International cards only. Unix timestamp (ms) of an outstanding admin balance update request, or null if none is pending."
           },
           "queued_order_card_id": {
-            "type": "string",
-            "nullable": true,
+            "type": ["string", "null"],
             "description": "International cards only. The original `card_id` returned by `/order-intl-card`. After admin fulfillment the card is reissued with a new `card_id` (the issuer's transaction id); querying `/get-card-data?card_id=<original>` continues to resolve to the fulfilled card via this field."
           },
           "timestamp": {
@@ -13075,6 +13098,7 @@
           },
           "status": {
             "type": "string",
+            "description": "U.S. cards: `pending` or `ready`. International cards: `queued`, `ready`, `complete`, `refund-requested`, `refunded` or `archived`. Reloadable cards: `open`, `paused` or `closed`, or `unknown` when the issuer reports no status.",
             "enum": [
               "pending",
               "ready",
@@ -13082,12 +13106,16 @@
               "complete",
               "refund-requested",
               "refunded",
-              "archived"
+              "archived",
+              "open",
+              "paused",
+              "closed",
+              "unknown"
             ]
           },
           "card_details": {
-            "type": "object",
-            "description": "Only present when status is `ready` (U.S.) or `complete` (international).",
+            "type": ["object", "null"],
+            "description": "Only present when status is `ready` (U.S.) or `complete` (international). On a reloadable card read by `card_id`, null when `details_approval` or `details_error` is returned instead.",
             "properties": {
               "card_number": {
                 "type": "string"
@@ -13099,13 +13127,13 @@
                 "type": "string"
               },
               "cvv": {
-                "type": "string"
+                "type": ["string", "null"]
               },
               "available_balance": {
                 "type": "number"
               },
               "billing_address": {
-                "type": "object",
+                "type": ["object", "null"],
                 "description": "The card billing address to enter when a merchant asks for one at checkout. The billing name is always `Laso Finance`. For USA non-reloadable cards `required` is `false` (any valid U.S. billing address works; this is a known-good default). For international non-reloadable cards `required` is `true` and the merchant AVS check is validated against exactly this address. On reloadable cards this is always null: the card issuer holds no billing address for a card, and they are AVS-checked against the address the account holder gave at their own identity verification. Ask the holder for it; do not substitute Laso's address.",
                 "properties": {
                   "name": {
@@ -13137,8 +13165,7 @@
                   "note": {
                     "type": "string"
                   }
-                },
-                "nullable": true
+                }
               }
             }
           },
@@ -13157,22 +13184,22 @@
             }
           },
           "last4": {
-            "type": "string",
+            "type": ["string", "null"],
             "description": "Reloadable cards only. Last four digits.",
             "example": "8260"
           },
           "expiry": {
-            "type": "string",
+            "type": ["string", "null"],
             "description": "Reloadable cards only. MM/YY.",
             "example": "07/31"
           },
           "balance": {
-            "type": "number",
+            "type": ["number", "null"],
             "description": "Reloadable cards only. Spendable balance in dollars.",
             "example": 208
           },
           "spend_limit": {
-            "type": "number",
+            "type": ["number", "null"],
             "description": "Reloadable cards only. Spend cap in dollars.",
             "example": 208
           },
@@ -13181,22 +13208,20 @@
             "description": "Reloadable cards only. True for a multi-use card."
           },
           "issuer_status": {
-            "type": "string",
+            "type": ["string", "null"],
             "description": "Reloadable cards only. The issuer's own status string, kept verbatim.",
             "example": "OPEN"
           },
           "created_at": {
-            "type": "number",
+            "type": ["number", "null"],
             "description": "Reloadable cards only. Epoch milliseconds."
           },
           "expires_at": {
-            "type": "number",
-            "nullable": true,
+            "type": ["number", "null"],
             "description": "Reloadable cards only. Epoch milliseconds, or null when the card does not expire."
           },
           "details_approval": {
-            "type": "object",
-            "nullable": true,
+            "type": ["object", "null"],
             "description": "Reloadable cards only, and only for a card the holder created in ANOTHER app. The issuer has emailed them an approve/deny link; retry with `approval_id` once they approve. Cards created through `/create-reloadable-card` are Laso-issued and never take this path.",
             "properties": {
               "status": {
@@ -13204,8 +13229,7 @@
                 "enum": ["pending"]
               },
               "approval_id": {
-                "type": "string",
-                "nullable": true
+                "type": ["string", "null"]
               },
               "note": {
                 "type": "string"
@@ -13213,8 +13237,7 @@
             }
           },
           "details_error": {
-            "type": "string",
-            "nullable": true,
+            "type": ["string", "null"],
             "description": "Reloadable cards only. Present when the issuer could not return the number, so a card with no `card_details` is never silently indistinguishable from one whose details are pending."
           }
         }
@@ -13224,7 +13247,8 @@
         "description": "U.S. prepaid card transaction.",
         "properties": {
           "amount": {
-            "type": "number"
+            "type": ["string", "number"],
+            "description": "Transaction amount in dollars, as the card issuer reported it: a decimal string such as `\"12.50\"`, or a number."
           },
           "date": {
             "type": "string"
@@ -13246,16 +13270,14 @@
             "description": "Transaction amount in USD."
           },
           "date": {
-            "type": "number",
-            "nullable": true,
+            "type": ["number", "null"],
             "description": "Unix timestamp (ms) of the transaction."
           },
           "merchant": {
             "type": "string"
           },
           "status": {
-            "type": "string",
-            "nullable": true,
+            "type": ["string", "null"],
             "description": "Optional status, e.g. `pending`."
           }
         }
@@ -13549,45 +13571,61 @@
       },
       "GiftCardOrder": {
         "type": "object",
-        "description": "Gift card order result with redemption details.",
+        "description": "A gift card, as returned with its redemption details by `/order-gift-card`, and as read back from `/get-card-data`: a `card_type=Gift Card` list carries no redemption details, and a `card_id` read carries them for a `completed` card.",
+        "required": [
+          "card_id",
+          "laso_server_id",
+          "amount",
+          "currency",
+          "country",
+          "redemption_url",
+          "redemption_code",
+          "pin_code",
+          "status",
+          "timestamp"
+        ],
         "properties": {
           "card_id": {
             "type": "string"
           },
           "laso_server_id": {
-            "type": "string"
+            "type": ["string", "null"],
+            "description": "The catalog id of the product, the same value passed to `/order-gift-card`. A card ordered under one of a product's older per-network ids reads back from `/get-card-data` as that product's catalog id. Null only when `/get-card-data` cannot identify the product from the stored order."
           },
           "amount": {
-            "type": "number",
-            "description": "Gift card face value, denominated in the product's own `currency` (not USD)"
+            "type": ["number", "null"],
+            "description": "Gift card face value, denominated in the product's own `currency` (not USD). Always set in the `/order-gift-card` response. Null on a card read back from `/get-card-data` when the stored order did not record it."
           },
           "currency": {
-            "type": "string",
-            "description": "ISO 4217 code the `amount` is denominated in, e.g. `USD`, `SAR`, `EUR`",
+            "type": ["string", "null"],
+            "description": "ISO 4217 code the `amount` is denominated in, e.g. `USD`, `SAR`, `EUR`. Always set in the `/order-gift-card` response. On a card read back from `/get-card-data`, `USD` for an order priced only in U.S. dollars, and null only when an order priced in another currency did not record which one.",
             "example": "USD"
           },
           "country": {
-            "type": "string",
-            "example": "US"
+            "type": ["string", "null"],
+            "example": "US",
+            "description": "Always set in the `/order-gift-card` response. On a card read back from `/get-card-data`, the country the order recorded. Older U.S. Amazon orders that did not record it read `US`, and any other order that did not record it reads null."
           },
           "redemption_url": {
             "type": ["string", "null"],
-            "description": "URL to redeem the gift card (if applicable)"
+            "description": "URL to redeem the gift card (if applicable). From `/get-card-data`, set only when one `completed` card is read by `card_id`; null in a list and on a `cancelled`, `refunded` or `archived` card."
           },
           "redemption_code": {
             "type": ["string", "null"],
-            "description": "Code to redeem the gift card (if applicable)"
+            "description": "Code to redeem the gift card (if applicable). From `/get-card-data`, set only when one `completed` card is read by `card_id`; null in a list and on a `cancelled`, `refunded` or `archived` card."
           },
           "pin_code": {
             "type": ["string", "null"],
-            "description": "PIN code for the gift card (if applicable)"
+            "description": "PIN code for the gift card (if applicable). From `/get-card-data`, set only when one `completed` card is read by `card_id`; null in a list and on a `cancelled`, `refunded` or `archived` card."
           },
           "status": {
             "type": "string",
-            "enum": ["completed"]
+            "description": "Always `completed` in the `/order-gift-card` response. On a card read back from `/get-card-data` it is the state recorded on the order: `completed` for a fulfilled order, `cancelled` when a cancellation was recorded, `refunded` when a refund was recorded, or `archived` when the account holder archived the card in the dashboard, which marks it used. Do not redeem a `cancelled` or `refunded` card.",
+            "enum": ["completed", "cancelled", "refunded", "archived"]
           },
           "timestamp": {
-            "type": "number"
+            "type": ["number", "null"],
+            "description": "Order time in milliseconds. Always set in the `/order-gift-card` response. Null on a card read back from `/get-card-data` when the stored order did not record it."
           }
         }
       },

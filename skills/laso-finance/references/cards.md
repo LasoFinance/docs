@@ -155,7 +155,7 @@ Response:
 
 **Cost:** Free (requires Bearer token)
 
-Returns card status and details for U.S. non-reloadable, international non-reloadable, and reloadable cards. If `card_id` is provided, returns the single matching card (the endpoint looks it up across all three card types). If `card_id` is omitted, returns all cards of the given `card_type` — which defaults to `"Non-Reloadable U.S."` when omitted, so existing clients that previously called this endpoint without `card_type` continue to work unchanged. Pass `card_type=Non-Reloadable International` or `card_type=Reloadable` to list those instead.
+Returns card status and details for U.S. non-reloadable, international non-reloadable, reloadable and gift cards. If `card_id` is provided, returns the single matching card (the endpoint looks it up across all four card types). If `card_id` is omitted, returns all cards of the given `card_type` — which defaults to `"Non-Reloadable U.S."` when omitted, so existing clients that previously called this endpoint without `card_type` continue to work unchanged. Pass `card_type=Non-Reloadable International`, `card_type=Reloadable` or `card_type=Gift%20Card` to list those instead. Gift cards come back in the `/order-gift-card` shape, with the redemption URL, code and PIN null in the list and set only when one card is read by `card_id`; see [gift-cards.md](gift-cards.md). Every response carries `Cache-Control: no-store`.
 
 After ordering a U.S. card via `/get-card`, poll this endpoint every 2-3 seconds until `status` is `"ready"`. For international cards ordered via `/order-intl-card`, the card stays `queued` until an admin fulfills it (typically within 24 hours), then moves to `ready`. International responses also include `label`, `charged_usd_amount`, `fees_paid`, `state`, `balance_update_requested_timestamp`, `queued_order_card_id`, and a `transactions` array (each entry has `amount`, `date`, `merchant`, `status`).
 
@@ -169,8 +169,8 @@ After admin fulfillment, the international `card_id` is reissued to the issuer's
 
 Parameters:
 
-- `card_id` (optional): The card ID from `/get-card` or `/order-intl-card`. If omitted, returns all cards of `card_type`.
-- `card_type` (optional): Which card type to list when `card_id` is omitted. `"Non-Reloadable U.S."` (default), `"Non-Reloadable International"`, or `"Reloadable"`.
+- `card_id` (optional): The card ID from `/get-card`, `/order-intl-card` or `/order-gift-card`, or a reloadable card's id. If omitted, returns all cards of `card_type`. Pass it once; a repeated `card_id` returns HTTP 400 `invalid_card_id`.
+- `card_type` (optional): Which card type to list when `card_id` is omitted. `"Non-Reloadable U.S."` (default), `"Non-Reloadable International"`, `"Reloadable"`, or `"Gift Card"`.
 - `approval_id` (optional): Reloadable cards only, and only for a card the holder created in a different app. Retry a `card_details` request with this once they have approved it (see "Reloadable cards" below). Cards created through `/create-reloadable-card` never need it.
 
 Headers:
@@ -192,6 +192,10 @@ curl "https://laso.finance/get-card-data?card_type=Non-Reloadable%20Internationa
 
 # All reloadable cards
 curl "https://laso.finance/get-card-data?card_type=Reloadable" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+
+# All gift cards, without redemption details (read one by card_id for those)
+curl "https://laso.finance/get-card-data?card_type=Gift%20Card" \
   -H "Authorization: Bearer $LASO_ID_TOKEN"
 ```
 

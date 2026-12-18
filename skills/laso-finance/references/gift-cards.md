@@ -132,9 +132,85 @@ Redemption details vary by brand. Some cards return a `redemption_url`, others a
 }
 ```
 
+### GET /get-card-data — Read back your gift cards
+
+**Cost:** Free (requires Bearer token)
+
+Gift cards the account ordered with `/order-gift-card` or in the Laso dashboard stay readable. Older Airbnb gift cards bought on the dashboard's dedicated Airbnb page are not included. If the `/order-gift-card` response was lost (a timeout, a crash, a restart that dropped your context), read the card here. Do not order again to recover it.
+
+Reading a card back takes two calls: list the gift cards to find the one you need, then read that one card by `card_id` to get its redemption URL, code and PIN. If you still have the `card_id` from the order response, skip the list.
+
+Parameters (pass one):
+
+- `card_type=Gift Card` (URL-encoded as `Gift%20Card`): lists the account's gift cards, newest first, as `{ "cards": [...] }`. `redemption_url`, `redemption_code` and `pin_code` are null on every card in the list.
+- `card_id`: the `card_id` from `/order-gift-card` or from the list. Returns that one card with its redemption details. A `card_id` this account does not own returns HTTP 404 with `code: "card_not_found"`.
+
+Headers:
+
+- `Authorization: Bearer <id_token>`
+
+```bash
+# 1. This account's gift cards, newest first, without redemption details
+curl "https://laso.finance/get-card-data?card_type=Gift%20Card" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+
+# 2. One card, by its card_id, with its redemption details
+curl "https://laso.finance/get-card-data?card_id=gc_abc123" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+Response (list):
+
+```json
+{
+  "cards": [
+    {
+      "card_id": "gc_abc123",
+      "laso_server_id": "amazon",
+      "amount": 50,
+      "currency": "USD",
+      "country": "US",
+      "redemption_url": null,
+      "redemption_code": null,
+      "pin_code": null,
+      "status": "completed",
+      "timestamp": 1700000000000
+    }
+  ]
+}
+```
+
+Response (one card, `?card_id=gc_abc123`):
+
+```json
+{
+  "card_id": "gc_abc123",
+  "laso_server_id": "amazon",
+  "amount": 50,
+  "currency": "USD",
+  "country": "US",
+  "redemption_url": "https://redeem.example.com/gc_abc123",
+  "redemption_code": null,
+  "pin_code": null,
+  "status": "completed",
+  "timestamp": 1700000000000
+}
+```
+
+Each card has the same fields as the `gift_card` object `/order-gift-card` returns. `status` is the state recorded on the order: `completed` for a fulfilled order, `cancelled` when a cancellation was recorded, `refunded` when a refund was recorded, or `archived` when the account holder archived the card in the dashboard, which marks it used.
+
+`redemption_url`, `redemption_code` and `pin_code` are returned only when one `completed` card is read by `card_id`, and only the ones the order stored. They are null in the list and null for a `cancelled`, `refunded` or `archived` card. Do not redeem a `cancelled` or `refunded` card. Every `/get-card-data` response carries `Cache-Control: no-store`.
+
+`laso_server_id` is the catalog id the order was placed with. A card ordered under one of a product's older per-network ids reads back as that product's catalog id, and the field is null only when the product cannot be identified from the stored order.
+
+`currency` is `USD` for an order priced only in U.S. dollars, and null only when an order priced in another currency did not record which one. `country` is the country the order recorded. Older U.S. Amazon orders that did not record it read `US`, and any other order that did not record it reads null.
+
+To recover a lost order, read it by its `card_id` when you have it. Otherwise match the product, amount, currency and order time against the list, then read the one matching card by `card_id`. If no card or more than one card matches, report what you found and do not read or hand out redemption details.
+
 ## Common workflow: Order a gift card
 
 1. **Have a way to pay**: If you already have a Locus, Sponge, or Ampersend wallet, use it. Otherwise use a Laso managed wallet (see [setup](https://laso.finance/SKILL.md)) and pay with `agentX402Pay`.
 2. **Authenticate** (free): with a Laso managed wallet, use the `id_token` from setup (the helper exchanges your `lasoak_` key at `agentAuth`). With your own wallet, call `GET /auth` with a `SIGN-IN-WITH-X` header.
 3. **Browse catalog**: `GET /search-gift-cards?q=amazon` with `Authorization: Bearer <id_token>`. Find the `laso_server_id` for the desired card.
 4. **Order the card**: `GET /order-gift-card?amount=50&laso_server_id=amazon&country=US` (pays the \$50 face value plus the product fee, exactly as quoted in the 402 response). The response contains the redemption details immediately.
+5. **Read it back if needed** (free): if the order response was lost, `GET /get-card-data?card_type=Gift%20Card` with your Bearer token lists the account's gift cards, and `GET /get-card-data?card_id=<card_id>` returns that one card's redemption URL, code and PIN. Do not order again to recover a card.

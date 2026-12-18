@@ -13,6 +13,8 @@ Your agent can order gift cards from a multi-brand catalog (Amazon, Uber, stream
 
 Unlike prepaid cards, gift cards are issued instantly: the response to `/order-gift-card` already contains the `redemption_code`, `pin_code`, or `redemption_url` your agent needs. No polling step.
 
+The card stays readable after the order. If your agent loses the order response, `GET /get-card-data?card_type=Gift%20Card` lists the account's gift cards, and `GET /get-card-data?card_id=<card_id>` returns one card's stored redemption URL, code and PIN, so your agent can recover the card without ordering again.
+
 ## How it works
 
 <Steps>
@@ -174,6 +176,73 @@ A `laso_server_id` that is not in the catalog returns HTTP 404 with `code: "unkn
 }
 ```
 
+## Step 3: Read a card back
+
+Gift cards the account ordered with `/order-gift-card` or in the Laso dashboard can be read again with `GET /get-card-data` (free, Bearer token). Older Airbnb gift cards bought on the dashboard's dedicated Airbnb page are not included. Use it when the order response was lost to a timeout, a crash, or a restart. Ordering again would buy a second card.
+
+Reading a card back takes two calls: list the gift cards to find the one you need, then read that one card by its `card_id` to get its redemption details. If you still have the `card_id` from the order response, skip the list.
+
+```bash
+# 1. This account's gift cards, newest first, without redemption details
+curl "https://laso.finance/get-card-data?card_type=Gift%20Card" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+
+# 2. One card, with its redemption details
+curl "https://laso.finance/get-card-data?card_id=gc_abc123" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+| Parameter   | Description                                                                                                                                                                                              |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `card_type` | `Gift Card` (URL-encoded as `Gift%20Card`) lists the account's gift cards, newest first, as `{ "cards": [...] }`. `redemption_url`, `redemption_code` and `pin_code` are null on every card in the list. |
+| `card_id`   | The `card_id` from `/order-gift-card` or from the list. Returns that one card with its redemption details. A `card_id` this account does not own returns 404 `card_not_found`.                           |
+
+Each card has the same fields as the `gift_card` object in the order response. The list:
+
+```json
+{
+  "cards": [
+    {
+      "card_id": "gc_abc123",
+      "laso_server_id": "amazon",
+      "amount": 50,
+      "currency": "USD",
+      "country": "US",
+      "redemption_url": null,
+      "redemption_code": null,
+      "pin_code": null,
+      "status": "completed",
+      "timestamp": 1700000000000
+    }
+  ]
+}
+```
+
+The same card read by `card_id`:
+
+```json
+{
+  "card_id": "gc_abc123",
+  "laso_server_id": "amazon",
+  "amount": 50,
+  "currency": "USD",
+  "country": "US",
+  "redemption_url": "https://redeem.example.com/gc_abc123",
+  "redemption_code": null,
+  "pin_code": null,
+  "status": "completed",
+  "timestamp": 1700000000000
+}
+```
+
+`status` is the state recorded on the order: `completed` for a fulfilled order, `cancelled` when a cancellation was recorded, `refunded` when a refund was recorded, or `archived` when the account holder archived the card in the dashboard, which marks it used.
+
+`redemption_url`, `redemption_code` and `pin_code` are returned only when one `completed` card is read by `card_id`, and only the ones the order stored. They are null in the list and null for a `cancelled`, `refunded` or `archived` card. Do not redeem a `cancelled` or `refunded` card. Every `/get-card-data` response carries `Cache-Control: no-store`.
+
+`laso_server_id` is the catalog id the order was placed with. A card ordered under one of a product's older per-network ids reads back as that product's catalog id. It is null only when the product cannot be identified from the stored order.
+
+`currency` is `USD` for an order priced only in U.S. dollars, and null only when an order priced in another currency did not record which one. `country` is the country the order recorded. Older U.S. Amazon orders that did not record it read `US`, and any other order that did not record it reads null.
+
 ## Tell your agent
 
 <AccordionGroup>
@@ -196,6 +265,20 @@ A `laso_server_id` that is not in the catalog returns HTTP 404 with `code: "unkn
     the facets object to see every valid category, currency, and country. Pick
     a category, then call search again with category=<value> to list cards in
     that category. Show me the brands and prices before ordering.
+    ```
+
+  </Accordion>
+  <Accordion title="Recover a gift card after a lost response">
+
+    ```
+    I ordered a gift card on Laso Finance but lost the response. Read it back
+    with GET https://laso.finance/get-card-data and the Bearer id_token. If you
+    have the order's card_id, use it. Otherwise pass ?card_type=Gift%20Card to
+    list my gift cards and find the card that matches the product, amount,
+    currency and time of my order. If no card or more than one card matches,
+    tell me what you found and stop. Then call it again with
+    ?card_id=<card_id> for that one card. If its status is completed, give me
+    its redemption_url, redemption_code and pin_code. Do not order it again.
     ```
 
   </Accordion>
