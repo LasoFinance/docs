@@ -25,14 +25,14 @@ Feature detection is silent: in a browser without the API the page registers not
 
 Read state:
 
-| Tool                               | What it returns                                                                                                                |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `get_site_overview`                | What the site offers, login state, the pages `open_page` can open, and pointers to the machine-readable docs. Call this first. |
-| `get_account_summary`              | The account balance in USD and the user's personal USDC deposit address on Solana.                                             |
-| `list_my_cards`                    | The user's prepaid cards and gift cards with type, state, and remaining balance.                                               |
-| `list_recent_deposits`             | The most recent deposits, newest first, to confirm whether a deposit has landed.                                               |
-| `get_identity_verification_status` | Whether the user has completed identity verification, and the link where the human completes it.                               |
-| `get_card_fees`                    | Current fees and limits for prepaid cards, gift cards, Venmo/PayPal payments, and push-to-card.                                |
+| Tool                      | What it returns                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `get_site_overview`       | What the site offers, login state, the pages `open_page` can open, and pointers to the machine-readable docs. Call this first. |
+| `get_account_summary`     | The account balance in USD and the user's personal USDC deposit address on Solana.                                             |
+| `list_my_cards`           | The user's prepaid cards and gift cards with type, state, and remaining balance.                                               |
+| `list_recent_deposits`    | The most recent deposits, newest first, to confirm whether a deposit has landed.                                               |
+| `get_verification_status` | Whether the user has completed identity verification, and the link where the human completes it.                               |
+| `get_card_fees`           | Current fees and limits for prepaid cards, gift cards, Venmo/PayPal payments, and push-to-card.                                |
 
 Navigate and hand off to the human:
 
@@ -53,7 +53,7 @@ Products without a write tool (international cards, gift cards, Venmo/PayPal, pu
 
 ## Boundaries
 
-- **Identity verification is human-only.** `get_identity_verification_status` reports state and returns the link; an agent must never fill in a verification flow on the user's behalf. This mirrors the [KYC boundary](/guides/authentication) in the server-side API.
+- **Identity verification is human-only.** `get_verification_status` reports state and returns the link; an agent must never fill in a verification flow on the user's behalf. This mirrors the [KYC boundary](/guides/authentication) in the server-side API.
 - **Confirm before moving money.** `order_usa_prepaid_card`, `order_canada_prepaid_card` and `withdraw_account_balance` declare `consequentialHint: true` in their WebMCP annotations, the signal a client reads to require the user's confirmation before running a tool. They debit the user's balance immediately, and their descriptions repeat the instruction in prose for agents that do not read annotations.
 - **Deposits are asynchronous.** Funds sent to the deposit address credit the balance after on-chain settlement; `list_recent_deposits` shows what has landed.
 
