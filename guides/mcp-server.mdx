@@ -81,6 +81,8 @@ If you pay from your own wallet (Locus, Sponge, Ampersend) instead of a managed 
 
 Free routes (balances, card data, KYC status, webhooks, withdrawals, the gift card catalog) proxy directly with your bearer credential and return the route's JSON as the tool result. Errors come back as tool errors carrying the route's real error body, so the failure modes in [error handling](/guides/error-handling) apply unchanged.
 
+To set this up for Claude from scratch, including funding the wallet and setting spend limits, see [how do I give Claude a way to pay for things](/guides/how-do-i-give-claude-a-way-to-pay-for-things).
+
 ## Events
 
 The server supports [MCP events](https://developers.openai.com/plugins/build/mcp-events) (protocol revision `2026-07-28`), so a client can be told when something happens on the account instead of polling. It advertises `events` in its `server/discover` capabilities and answers `events/list`, `events/subscribe`, and `events/unsubscribe`.

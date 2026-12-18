@@ -1,0 +1,101 @@
+---
+title: "How do I give Claude a way to pay for things?"
+sidebarTitle: "Give Claude a way to pay"
+description: "Connect Claude to the Laso MCP server at https://laso.finance/mcp, approve it once in your browser, and fund a USDC wallet. Claude can then buy prepaid cards and gift cards, pay people on Venmo, PayPal, a debit card or a bank account, and pay any x402 API, within a per-payment and 24-hour limit you set."
+---
+
+# How do I give Claude a way to pay for things?
+
+Add the Laso MCP server (`https://laso.finance/mcp`) to Claude, sign in to Laso in the browser tab it opens, and put USDC in the managed agent wallet it uses. Claude can then buy prepaid cards and gift cards, send money to Venmo, PayPal, a debit card or a US bank account, and pay any x402 API, and every payment is held to a per-payment limit (default \$1,000) and a rolling 24-hour limit (default \$2,500) that only you can change.
+
+Claude never sees your own card or bank details, and it never holds a private key. The connection shows up as an agent in your Laso dashboard, where you can revoke it at any time.
+
+## Set it up in Claude Code
+
+1. **Add the server.** There is no key to paste:
+
+   ```bash
+   claude mcp add --transport http laso https://laso.finance/mcp
+   ```
+
+2. **Approve the connection.** The first time Claude uses it, a browser tab opens at `laso.finance/oauth/authorize`. Sign in to Laso, or create an account in the same step, and approve. If the tab does not open, run `/mcp` in Claude Code and choose **Authenticate**.
+3. **Fund the wallet.** Ask Claude to check its wallet. It calls `get_agent_wallet` (and `create_agent_wallet` if there is none yet) and gives you a Solana address. Send USDC to that address. If your Laso account balance already holds money, Claude can move it into the wallet with `fundAgentWallet`, which has no fee.
+4. **Set your limits.** In the [agent dashboard](https://laso.finance/agent/dashboard), open **Spend limit** and set the most one payment may cost (\$1 to \$50,000) and the most Claude may spend in any 24 hours (\$1 to \$100,000). Claude can read these limits and cannot change them.
+
+The same URL works in the Claude apps and in other MCP clients that support OAuth, such as Cursor and Hermes. A client without OAuth can send a `lasoak_` API key in the `Authorization` header instead. The [MCP server guide](/guides/mcp-server) has the config for each.
+
+## What Claude can pay for
+
+Each paid tool settles its price in USDC from the managed wallet, so Claude never builds a payment header itself. Fees are added on top of the amount, and the recipient or card receives the full amount.
+
+| Job                                        | Tool                | Amounts                                 | Fee                                                  |
+| ------------------------------------------ | ------------------- | --------------------------------------- | ---------------------------------------------------- |
+| Buy a USA prepaid card to check out with   | `order_card`        | \$5 to \$1,000                          | None                                                 |
+| Buy a gift card                            | `order_gift_card`   | \$5 to \$9,000                          | 4.8% standard                                        |
+| Send money to a debit card (USD, EUR, GBP) | `push_to_card`      | 10 to 9,541.98 (in the chosen currency) | 4.8%, minimum 1.50                                   |
+| Pay someone on Venmo or PayPal             | `send_payment`      | \$5 to \$1,000                          | 4.9%, minimum \$1.50                                 |
+| Send dollars to a US bank account          | `send_bank_payment` | \$10 to \$50,000                        | 0.25%, minimum \$1.50                                |
+| Pay any other x402 API                     | `pay_x402_endpoint` | The API's own price                     | None, or 0.075% of any USDC Laso moves to Base first |
+
+These figures come from `GET https://laso.finance/get-pricing`, which Claude can call for the current schedule. Free tools cover reading balances, card details, payout status and the gift card catalog.
+
+## A first purchase
+
+Once the server is connected and the wallet holds USDC, ask in plain words:
+
+```text
+Buy me a $25 prepaid card with my Laso wallet and show me the card details.
+```
+
+Claude checks the wallet balance, calls `order_card` with `amount: 25`, and reads the card number, expiry and security code back with `get_card_data` once the card is ready. Because the USA prepaid card has no fee, the wallet pays exactly \$25.
+
+To check prices before anything is spent, call the pricing route directly. It is free and needs no account:
+
+```bash
+curl https://laso.finance/get-pricing
+```
+
+## What stops Claude from overspending
+
+- **Per-payment limit.** A payment above it is refused before anything is signed.
+- **Rolling 24-hour limit.** Every payment, wallet transfer and withdrawal counts against it, and each one stops counting 24 hours after it was made.
+- **Guardrails on external APIs.** You can restrict which external x402 endpoints the wallet may pay. See [guardrails](/guides/managed-wallet-guardrails).
+- **Revoking access.** Revoke the connection in the dashboard, and Claude can no longer sign in. A session it already opened can keep working for up to an hour. See [how do I revoke my AI agent's access to my money](/guides/how-do-i-revoke-my-ai-agents-access-to-my-money).
+
+When a payment is refused, Claude should stop and tell you the amount and the limit it hit. The [spend limit guide](/guides/managed-wallet-spend-limit) covers what `getAgentSpendLimit` returns.
+
+## Other ways to give Claude a way to pay
+
+- **Your own card, approved each time.** If you want purchases on a card you already own, Laso's `POST /buy-with-saved-card` lets Claude shop Amazon, Walmart, Target and other stores, and every order waits for your passkey approval. See [how do I let my AI agent shop on Amazon for me](/guides/how-do-i-let-my-ai-agent-shop-on-amazon-for-me).
+- **Stripe Link.** Link lets an agent request a one-time-use card or a shared payment token backed by the cards in your Link wallet, and each request needs your review before the credential reaches the agent ([Stripe](https://stripe.com/blog/giving-agents-the-ability-to-pay)). It fits if you already use Link and want to approve every purchase.
+- **Read-only access.** If Claude only needs to see balances and activity, connect `https://laso.finance/mcp/account` instead. That connection cannot move money. See the [read-only account plugin](/guides/account-plugin).
+
+## FAQ
+
+### Can Claude buy things online with USDC?
+
+Yes. With the Laso MCP server connected, Claude can buy a USA prepaid card for the exact checkout total (\$5 to \$1,000, no fee) or a gift card for the store (\$5 to \$9,000, 4.8% standard fee), paid from its USDC wallet.
+
+### Can Claude send money to another person?
+
+Yes. Claude can pay someone on Venmo or PayPal, push money to their debit card in USD, EUR or GBP, or send dollars to a US bank account. Each payout's fee is in the table above.
+
+### Will Claude spend money without asking me?
+
+Paid tools settle automatically, up to the per-payment and 24-hour limits you set in the dashboard. If you want to approve every purchase, use the saved card route, where each order waits for your passkey.
+
+### How do I stop Claude from paying for anything?
+
+Revoke its connection in the Laso agent dashboard. Claude can no longer sign in, and any session it already opened expires within an hour, so also lower the spend limit if you need it to stop at once.
+
+### Does Claude need a crypto wallet of its own?
+
+No. Laso creates a managed wallet for the connection, and you fund it with USDC on Solana or from your Laso account balance. Claude never holds a private key.
+
+## Related
+
+- [MCP server](/guides/mcp-server)
+- [Managed agent wallet](/guides/managed-agent-wallet)
+- [Spend limit and activity log](/guides/managed-wallet-spend-limit)
+- [How much does it cost to let an AI agent pay with x402?](/guides/how-much-does-it-cost-to-let-an-ai-agent-pay-with-x402)
+- [API reference: get-pricing](/api-reference/get-the-fee-schedule-for-every-product)
