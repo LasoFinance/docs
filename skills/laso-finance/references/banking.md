@@ -29,7 +29,7 @@ curl https://laso.finance/getBankingApplication \
   -d '{"data":{"userId":"usr_..."}}'
 ```
 
-Returns `{ "result": { "applicationId": "...", "applicationStatus": "...", "ready": false, "missingFields": ["ssn"], "hostedOnly": false, "statusMessage": "..." } }`.
+Returns `{ "result": { "applicationId": "...", "applicationStatus": "...", "ready": false, "missingFields": ["ssn"], "hostedOnly": false, "issues": [] } }`.
 
 If `hostedOnly` is `true`, this application can only be finished on the partner's own page — give `applicationUrl` to your human and skip to step 2. Otherwise submit the details:
 
@@ -72,6 +72,8 @@ curl https://laso.finance/submitBankingApplication \
 ```
 
 The required legal attestations (e-sign, terms of service, privacy policy, funds transfer agreement) are accepted on the account owner's behalf as part of this call, in the order the partner requires. Only call it once the owner has agreed to those terms. Retries are safe: attestations already recorded are not re-sent.
+
+When `submitted` is `false` with `checking: true`, our banking partner is checking the details (such as the SSN) and nothing needs fixing: call again after `retryAfterSeconds`, for up to 10 minutes. Otherwise `issues` lists what to fix, each with a `kind`, `message` and `howToFix`: correct `details` with `updateBankingApplicationDetails`, and for a `document` give the owner `applicationUrl` to replace it themselves.
 
 Poll `getBankingProfileStatus` (same body) until `applicationStatus` shows approval; it also lists per-rail capabilities and anything still outstanding.
 

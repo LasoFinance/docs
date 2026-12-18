@@ -134,6 +134,8 @@ curl https://laso.finance/submitBankingApplication \
 
 The required legal attestations (e-sign, terms of service, privacy policy, funds transfer agreement) are accepted on the owner's behalf as part of this call, so only make it once they have agreed to those terms. Retrying is safe: attestations already recorded are not sent again.
 
+When `submitted` is `false` with `checking: true`, our banking partner is checking the details (such as the SSN) and nothing needs fixing: call again after `retryAfterSeconds`, for up to 10 minutes. Otherwise `issues` lists what to fix, each with a `kind`, `message` and `howToFix`: correct `details` with `updateBankingApplicationDetails`, and for a `document` give the owner `applicationUrl` to replace it themselves.
+
 Poll `getBankingProfileStatus` with the same body until `applicationStatus` shows approval.
 
 ## Step 3: open the account
