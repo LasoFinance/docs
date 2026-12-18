@@ -63,7 +63,7 @@ Approved partners can react without polling by registering a webhook with `POST 
 
 ## Check balances after the agent spends
 
-Call `GET /get-account-balance`. Paid requests move USDC from the wallet to Laso, so the account `balance` often reads `0` after a purchase while `total_deposits` has grown. Funds still held are `agent_wallet.balance_usdc` plus `balance`. Reference: [`GET /get-account-balance`](/api-reference/get-account-balance).
+Call `GET /get-account-balance`. Paid requests move USDC from the wallet to Laso, so the account `balance` often reads `0` after a purchase while `total_deposits` has grown. Funds still held are `agent_wallet.balance_usdc` plus `balance`. Reference: [`GET /get-account-balance`](/api-reference/get-the-laso-account-balance).
 
 To pull leftover USDC back out, see [How do I get USDC back out of my AI agent's account?](/guides/how-do-i-withdraw-usdc-from-my-ai-agent).
 

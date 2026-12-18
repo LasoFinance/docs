@@ -286,6 +286,70 @@
     {
       "source": "/guides/refreshing-tokens",
       "destination": "/guides/authentication#refreshing-tokens"
+    },
+    {
+      "source": "/api-reference/get-auth-credentials",
+      "destination": "/api-reference/get-auth-credentials-with-a-wallet-signature"
+    },
+    {
+      "source": "/api-reference/refresh-an-id-token",
+      "destination": "/api-reference/refresh-an-id-token-with-a-refresh-token"
+    },
+    {
+      "source": "/api-reference/get-card-details",
+      "destination": "/api-reference/get-a-cards-number-cvv-and-balance"
+    },
+    {
+      "source": "/api-reference/get-account-balance",
+      "destination": "/api-reference/get-the-laso-account-balance"
+    },
+    {
+      "source": "/api-reference/get-agent-plan",
+      "destination": "/api-reference/get-the-agents-current-plan"
+    },
+    {
+      "source": "/api-reference/get-plan-upgrade-link",
+      "destination": "/api-reference/get-a-link-to-upgrade-the-agent-plan"
+    },
+    {
+      "source": "/api-reference/get-withdrawal-statuses",
+      "destination": "/api-reference/get-the-status-of-recent-withdrawals"
+    },
+    {
+      "source": "/api-reference/get-the-fee-schedule",
+      "destination": "/api-reference/get-the-fee-schedule-for-every-product"
+    },
+    {
+      "source": "/api-reference/get-supported-countries",
+      "destination": "/api-reference/get-the-list-of-supported-countries"
+    },
+    {
+      "source": "/api-reference/list-saved-recipients",
+      "destination": "/api-reference/list-saved-address-book-recipients"
+    },
+    {
+      "source": "/api-reference/list-saved-venmo-and-paypal-recipients-free",
+      "destination": "/api-reference/list-saved-venmo-and-paypal-recipients"
+    },
+    {
+      "source": "/api-reference/rename-or-archive-a-saved-recipient-free",
+      "destination": "/api-reference/rename-or-archive-a-saved-recipient"
+    },
+    {
+      "source": "/api-reference/remove-a-saved-recipient-free",
+      "destination": "/api-reference/remove-a-saved-venmo-or-paypal-recipient"
+    },
+    {
+      "source": "/api-reference/check-venmo-and-paypal-payout-status-free",
+      "destination": "/api-reference/check-venmo-and-paypal-payout-status"
+    },
+    {
+      "source": "/api-reference/list-bank-payout-recipients-free",
+      "destination": "/api-reference/list-saved-bank-payout-recipients"
+    },
+    {
+      "source": "/api-reference/order-a-gift-card",
+      "destination": "/api-reference/order-a-gift-card-for-a-brand"
     }
   ],
   "logo": {

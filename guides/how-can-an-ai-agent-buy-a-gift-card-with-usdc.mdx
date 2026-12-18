@@ -64,7 +64,7 @@ console.log(
 
 Before ordering, check the amount against the product's `min`, `max` and `increment`. When `denominations` is set, only those exact values can be ordered. A `laso_server_id` that is not in the catalog returns `404` with `code: "unknown_laso_server_id"` before any price is quoted, so nothing is charged.
 
-The response's `gift_card` object has `card_id`, `laso_server_id`, `amount`, `currency`, `country`, `redemption_code`, `pin_code`, `redemption_url`, `status` and `timestamp`. Brands return different combinations of the three redemption fields, so read all of them. The full parameter list is in [Order a gift card](/guides/order-gift-card) and the [API reference](/api-reference/order-a-gift-card).
+The response's `gift_card` object has `card_id`, `laso_server_id`, `amount`, `currency`, `country`, `redemption_code`, `pin_code`, `redemption_url`, `status` and `timestamp`. Brands return different combinations of the three redemption fields, so read all of them. The full parameter list is in [Order a gift card](/guides/order-gift-card) and the [API reference](/api-reference/order-a-gift-card-for-a-brand).
 
 ## From a managed Laso wallet
 
@@ -114,9 +114,9 @@ Laso fits when the agent pays from its own wallet per request, with no account t
     There is no polling step.
   </Accordion>
   <Accordion title="What happens if the order fails after the agent pays?">
-    The payment settles before the order is placed, so a request that returns
-    an error leaves the USDC in the Laso account balance. The agent can retry,
-    or return the funds with `POST /withdraw`.
+    The payment settles before the order is placed, so a request that returns an
+    error leaves the USDC in the Laso account balance. The agent can retry, or
+    return the funds with `POST /withdraw`.
   </Accordion>
   <Accordion title="Can an AI agent buy gift cards in other countries or currencies?">
     Yes. Filter the catalog with `country` and `currency`, and pass `amount` in
@@ -128,7 +128,7 @@ Laso fits when the agent pays from its own wallet per request, with no account t
 ## Related
 
 - [Order a gift card from the Laso catalog](/guides/order-gift-card)
-- [API reference: order-gift-card](/api-reference/order-a-gift-card)
+- [API reference: order-gift-card](/api-reference/order-a-gift-card-for-a-brand)
 - [How x402 works](/guides/how-x402-works)
 - [Fund an AI agent with USDC](/guides/how-do-i-fund-my-ai-agent-with-usdc)
 - [What x402 payments cost an agent](/guides/how-much-does-it-cost-to-let-an-ai-agent-pay-with-x402)
