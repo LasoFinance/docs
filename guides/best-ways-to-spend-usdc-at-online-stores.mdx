@@ -1,0 +1,128 @@
+---
+title: "What are the best ways to spend USDC at online stores?"
+sidebarTitle: "Best ways to spend USDC online"
+description: "Five ways to spend USDC at online stores: pay at a store that takes USDC at checkout, pay through a crypto payment processor, buy a prepaid card for the checkout total, buy a gift card for the brand, or carry a crypto debit card. Fees, limits and who each one fits."
+---
+
+The best way to spend USDC at an online store depends on whether the store takes crypto. If it does, pay in USDC at checkout, for example at a Shopify store that has turned on USDC payments. If it does not, which includes most large retailers, turn the USDC into something the store accepts: a prepaid card loaded with the checkout total (Laso, \$5 to \$1,000, no fee), a gift card for that brand, or a crypto debit card that converts USDC when you pay.
+
+_Written by the Laso team, so Laso is one of the options listed. Facts about other products come from their own public pages, linked in each section and checked on December 19, 2026. Laso prices come from `GET https://laso.finance/get-pricing` on the same date._
+
+## The options side by side
+
+| Option                                     | Where it works                               | What you need                                         | Published cost to the buyer                                        |
+| ------------------------------------------ | -------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------ |
+| Pay in USDC at checkout (Shopify)          | Shopify stores that turned on USDC payments  | USDC on Base, Ethereum, Optimism, Polygon or Arbitrum | No gas or foreign exchange fees, per Shopify                       |
+| Pay through a crypto payment processor     | Stores that offer the processor at checkout  | A wallet the processor supports                       | Not listed on the page we checked                                  |
+| Prepaid card for the checkout total (Laso) | Most US online stores that take cards        | USDC on Base or Solana                                | No fee, \$5 to \$1,000 per card                                    |
+| International prepaid card (Laso)          | Online stores outside the US that take cards | USDC on Base or Solana                                | 3.8% fee, \$100 to \$1,000 in whole dollars                        |
+| Gift card for the brand (Laso, Bitrefill)  | The one brand the gift card is for           | USDC                                                  | Laso: 4.8% standard fee, varies by product. Bitrefill: not listed  |
+| Crypto debit card (for example KAST)       | Anywhere the card is accepted                | An account with the card provider                     | KAST Standard tier is free; other card fees not listed on its page |
+
+## Pay in USDC at checkout
+
+Some stores take USDC directly. Shopify's [USDC payments](https://help.shopify.com/en/manual/payments/shopify-payments/local-payment-methods/usdc-payments) let a buyer pay from a crypto wallet on Base, Ethereum, Optimism, Polygon or Arbitrum, and Shopify says buyers are not charged gas or foreign exchange fees. Each merchant has to turn it on, and it is available to merchants in the US (outside Alaska, New York and Texas), Mexico, about 30 European countries and Hong Kong. Shopify also lists limits: subscription products cannot be bought with USDC, and buyers cannot open a dispute on a USDC order.
+
+This is the most direct option when the store offers it. Stores show it as a USDC or crypto option at checkout, so check there before converting your USDC into anything else.
+
+## Pay through a crypto payment processor
+
+Payment processors such as BitPay add a crypto option to a store's checkout. BitPay's [list of merchants that accept USDC](https://www.bitpay.com/blog/who-accepts-usdc) names Microsoft, Newegg, Twitch, AMC Theatres, ExpressVPN and Jomashop, and says USDC can be paid on Ethereum, Polygon, Base, Arbitrum and Optimism. That list is dated July 2022, so confirm the option still appears at the store's checkout before you rely on it. Circle's [how to spend USDC](https://www.usdc.com/learn/how-to-spend-usdc) page, updated March 2026, also points to tech vendors that accept USDC through BitPay and to travel bookings through Travala.
+
+## Buy a prepaid card for the checkout total
+
+When the store takes cards but not crypto, buy a prepaid card loaded with exactly the checkout total and enter it like any card. A Laso USA prepaid card costs the amount loaded on it and nothing more: a \$42.50 card costs 42.50 USDC, paid on Base or Solana. Each card holds \$5 to \$1,000 and cannot be reloaded, and any amount left over stays spendable at another US merchant until the card expires.
+
+Buy one on [laso.finance](https://laso.finance/usa/nr) after signing in with a wallet, or from code with `GET /get-card` (see the example below). The USA card works at US merchants only, and some merchants decline prepaid cards. `GET /search-merchants` shows whether a store is known to accept the card before you buy. For stores outside the US, the [international prepaid card](/guides/international-prepaid-card) loads \$100 to \$1,000 in whole dollars with a 3.8% fee, and orders are usually filled within 24 hours.
+
+## Buy a gift card for the brand
+
+A gift card works at one brand, which makes it a good fit for a large retailer that takes neither crypto nor prepaid cards. Laso sells [gift cards](/guides/order-gift-card) for USDC from \$5 to \$9,000 with a standard fee of 4.8%. Some products cost more or less and some have no fee, and the exact price is quoted before you pay. The code arrives in the order response, with no waiting. Browse the catalog on [laso.finance](https://laso.finance/gift-cards) or with `GET /search-gift-cards`.
+
+[Bitrefill](https://www.bitrefill.com/) lists USDC among its accepted payment methods and says it sells more than 6,000 gift cards in over 180 countries.
+
+## Carry a crypto debit card
+
+A crypto debit card spends your USDC balance anywhere the card is accepted, online or in person. [KAST](https://www.kast.xyz/) says its account takes USDC and USDT deposits on more than 10 chains and spends the balance from the card with no separate conversion step. It says the card works at merchants in more than 170 countries, and its Standard tier is free, with paid tiers at \$1,000 and \$10,000 a year. Opening an account includes identity verification.
+
+This fits someone who spends USDC often and wants one card for everything. It takes an account and an approval before the first purchase, so a prepaid or gift card is faster for a single checkout.
+
+## How to choose
+
+- **The store shows a USDC or crypto option at checkout:** pay there directly.
+- **The store is in the US and takes cards:** a Laso prepaid card loaded with the checkout total, with no fee.
+- **The store is outside the US and takes cards:** a Laso international prepaid card.
+- **The store is a big brand that sells gift cards:** a gift card from Laso or Bitrefill.
+- **You spend USDC every week, online and in person:** a crypto debit card such as KAST.
+
+## Example: buy a prepaid card for one checkout from code
+
+Developers and AI agents can buy the card over the API. First check that the store is known to take the card. The search is free and needs a Bearer token from `GET /auth`:
+
+```bash
+curl "https://laso.finance/search-merchants?q=bestbuy" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+Each entry in `merchants` has a `status` of `accepted`, `not_accepted` or `unknown`. Then order a card for the checkout total with an x402 client, which pays the 402 challenge in USDC. This example pays from a wallet holding USDC on Base:
+
+```typescript
+import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
+import { registerExactEvmScheme } from "@x402/evm/exact/client";
+import { privateKeyToAccount } from "viem/accounts";
+
+const account = privateKeyToAccount(process.env.PRIVATE_KEY);
+const client = new x402Client();
+registerExactEvmScheme(client, { signer: account });
+const payFetch = wrapFetchWithPayment(fetch, client);
+
+// A $42.50 card costs 42.50 USDC. wait=true holds the request until the card is ready.
+const res = await payFetch(
+  "https://laso.finance/get-card?amount=42.50&wait=true"
+);
+const { auth, card } = await res.json();
+// card.status is "ready" and card.card_details holds the number, expiry and CVV
+```
+
+If the details are not ready within about 40 seconds, `card.status` stays `pending`. Poll `GET /get-card-data?card_id=` with `auth.id_token` as the Bearer token until `status` is `ready`.
+
+See [Order a USA prepaid card](/guides/usa-prepaid-card) for the full flow and the [API reference](/api-reference/order-a-usa-prepaid-card) for every field.
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="How do I buy something on Amazon with USDC?">
+    Amazon does not take USDC at checkout. Buy an Amazon gift card with USDC, or
+    a prepaid card for the order total and check first that the store accepts it
+    with `GET /search-merchants?q=amazon`.
+  </Accordion>
+  <Accordion title="Can I use USDC like a debit card?">
+    Yes. A crypto debit card such as KAST spends a USDC balance anywhere the
+    card is accepted after you open an account. For a single purchase, a Laso
+    prepaid card loaded with USDC works like a debit card for that amount.
+  </Accordion>
+  <Accordion title="What is the cheapest way to shop online with USDC?">
+    Paying a store directly in USDC avoids a middle step, and Shopify says its
+    USDC checkout charges buyers no gas or foreign exchange fees. When the store
+    does not take crypto, a Laso USA prepaid card has no fee: a \$100 card costs
+    100 USDC.
+  </Accordion>
+  <Accordion title="Which online stores accept USDC?">
+    Shopify stores that turned on USDC payments, and stores that offer a crypto
+    processor such as BitPay at checkout. Acceptance changes often, so look for
+    a USDC or crypto option at checkout before you pay.
+  </Accordion>
+  <Accordion title="How do I spend USDC on Solana at an online store?">
+    Buy a Laso prepaid card or gift card and pay for it with USDC on Solana or
+    Base, then use the card at checkout. Shopify's USDC checkout lists Base,
+    Ethereum, Optimism, Polygon and Arbitrum.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- [Order a USA prepaid card](/guides/usa-prepaid-card)
+- [International prepaid card](/guides/international-prepaid-card)
+- [Order a gift card](/guides/order-gift-card)
+- [How do I check if a store will accept the card?](/guides/usa-prepaid-card#check-the-merchant-first)
+- [Best ways to give an AI agent a virtual card](/guides/best-ways-to-give-an-ai-agent-a-virtual-card)
