@@ -83,7 +83,7 @@ If the details are not ready in time, or the payment was on Solana, `card` is th
 
 ### GET /order-intl-card — Order an international non-reloadable card
 
-**Cost:** On-card amount plus a 3.8% fee, paid via x402. During a limited-time fee promotion the fee is lower (it can be 0%); take the exact total from the 402 challenge. Min on-card $100, max $1,000, in whole dollars.
+**Cost:** On-card amount plus a 3.8% fee, paid via x402. Take the exact total from the 402 challenge. Min on-card $100, max $1,000, in whole dollars.
 
 Order an international non-reloadable prepaid card (USD). Unlike `/get-card`, international card orders are **queued** and fulfilled manually by a Laso admin — typically within 24 hours. Poll `/get-card-data?card_type=Non-Reloadable International` to check the status; when the card has been fulfilled, `card_details` will be populated.
 
@@ -93,7 +93,7 @@ If you change your mind, cancel a queued order via `POST /cancel-intl-order` —
 
 Parameters:
 
-- `amount` (required): On-card USD amount. Min $100, max $1,000 regardless of the fee rate. Must be a whole dollar amount: the issuer only issues whole-dollar cards. The x402 payment is this amount plus a 3.8% fee, or less during a fee promotion.
+- `amount` (required): On-card USD amount. Min $100, max $1,000 regardless of the fee rate. Must be a whole dollar amount: the issuer only issues whole-dollar cards. The x402 payment is this amount plus a 3.8% fee.
 
 ```bash
 curl "https://laso.finance/order-intl-card?amount=250"
