@@ -134,9 +134,9 @@ curl https://laso.finance/submitBankingApplication \
 
 The required legal attestations (e-sign, terms of service, privacy policy, funds transfer agreement) are accepted on the owner's behalf as part of this call, so only make it once they have agreed to those terms. Retrying is safe: attestations already recorded are not sent again.
 
-When `submitted` is `false` with `checking: true`, our banking partner is checking the details (such as the SSN) and nothing needs fixing: call again after `retryAfterSeconds`, for up to 10 minutes. Otherwise `issues` lists what to fix, each with a `kind`, `message` and `howToFix`: correct `details` with `updateBankingApplicationDetails`, and for a `document` give the owner `applicationUrl` to replace it themselves.
+Call it once. `submitted: true` means nothing is left for the owner to do. Our banking partner may still be checking the details (such as the SSN), and we finish the submission when that check ends. If the check finds a problem, the owner is notified and `getBankingApplication` lists it in `issues`. When `submitted` is `false`, `issues` lists what to fix, each with a `kind`, `message` and `howToFix`: correct `details` with `updateBankingApplicationDetails`, and for a `document` give the owner `applicationUrl` to replace it themselves.
 
-Poll `getBankingProfileStatus` with the same body until `applicationStatus` shows approval.
+Poll `getBankingProfileStatus` with the same body until `applicationStatus` shows approval. While `applicationReceived` is `true`, the application is in review and there is nothing to send.
 
 ## Step 3: open the account
 

@@ -73,9 +73,9 @@ curl https://laso.finance/submitBankingApplication \
 
 The required legal attestations (e-sign, terms of service, privacy policy, funds transfer agreement) are accepted on the account owner's behalf as part of this call, in the order the partner requires. Only call it once the owner has agreed to those terms. Retries are safe: attestations already recorded are not re-sent.
 
-When `submitted` is `false` with `checking: true`, our banking partner is checking the details (such as the SSN) and nothing needs fixing: call again after `retryAfterSeconds`, for up to 10 minutes. Otherwise `issues` lists what to fix, each with a `kind`, `message` and `howToFix`: correct `details` with `updateBankingApplicationDetails`, and for a `document` give the owner `applicationUrl` to replace it themselves.
+Call it once. `submitted: true` means nothing is left for the owner to do. Our banking partner may still be checking the details (such as the SSN), and we finish the submission when that check ends. If the check finds a problem, the owner is notified and `getBankingApplication` lists it in `issues`. When `submitted` is `false`, `issues` lists what to fix, each with a `kind`, `message` and `howToFix`: correct `details` with `updateBankingApplicationDetails`, and for a `document` give the owner `applicationUrl` to replace it themselves.
 
-Poll `getBankingProfileStatus` (same body) until `applicationStatus` shows approval; it also lists per-rail capabilities and anything still outstanding.
+Poll `getBankingProfileStatus` (same body) until `applicationStatus` shows approval. While `applicationReceived` is `true`, the application is in review and there is nothing to send. It also lists per-rail capabilities and anything still outstanding.
 
 **Step 1c — proof of address (needed above \$3,000).** `getBankingApplication` returns a `poaStatus` field. When it is `missing` or `rejected`, the account still opens and works, but it cannot transact more than **\$3,000 in a rolling 7-day period** until a document is approved. Crossing that limit without one freezes the profile and holds the transfers in compliance review, so handle it before it bites rather than after.
 

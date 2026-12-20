@@ -3,7 +3,7 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "b5e88e046d86",
+    "x-docs-revision": "a2100463b8b8",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
@@ -9751,6 +9751,10 @@
                           "type": "string",
                           "description": "Our banking partner's own status string for the application, kept verbatim. New values appear here before they are mapped, so treat an unfamiliar one as non-terminal and keep polling."
                         },
+                        "applicationReceived": {
+                          "type": "boolean",
+                          "description": "`true` once the application has been submitted and only a decision is outstanding, including while our banking partner is still checking the details. Nothing is left for the account owner to do."
+                        },
                         "ready": {
                           "type": "boolean",
                           "description": "`true` when nothing is left for the account owner to correct or send, so `submitBankingApplication` can be called. While it is `false`, `issues` says what is outstanding."
@@ -10191,7 +10195,7 @@
                       "properties": {
                         "submitted": {
                           "type": "boolean",
-                          "description": "`true` when the application went in for verification. When `false`, either `checking` is `true` and the same call goes through later, or `issues` lists what to fix before calling again."
+                          "description": "`true` once the application is in and nothing is left for the account owner to do. Our banking partner may still be checking the details, such as the SSN, and we finish the submission when that check ends, so do not call again. When `false`, `issues` lists what to fix before calling again."
                         },
                         "applicationStatus": {
                           "type": "string",
@@ -10200,14 +10204,6 @@
                         "statusMessage": {
                           "type": "string",
                           "description": "Why the application has not gone in yet, when `submitted` is `false`."
-                        },
-                        "checking": {
-                          "type": "boolean",
-                          "description": "`true` while our banking partner checks the details, such as the SSN against the name and date of birth. Nothing needs correcting: call again after `retryAfterSeconds`. A check takes 10 minutes at most."
-                        },
-                        "retryAfterSeconds": {
-                          "type": "integer",
-                          "description": "How long to wait before calling again. Present with `checking`."
                         },
                         "issues": {
                           "type": "array",
