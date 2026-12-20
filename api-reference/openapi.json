@@ -3,7 +3,7 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "0046b7cdb3e2",
+    "x-docs-revision": "848a987fcc54",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
@@ -6671,7 +6671,7 @@
       "get": {
         "operationId": "getSignupStatus",
         "summary": "Wait for your human to finish the signup",
-        "description": "Long-polls until the human opens the claim link and finishes creating the account. Holds the connection open for about 60 seconds and returns **204 No Content** if they have not finished yet.\n\n**Retry on 204 and nothing else.** The call already blocks for you, so add no sleep between attempts. Every other status is final and retrying will not change the answer: 401 means the token is wrong, 410 means the link expired. Both carry `\"terminal\": true` in the body. A loop written as \"retry until 200\" spins at network speed against those, because they answer instantly rather than holding the connection.\n\nOn completion it returns your `api_key` — **delivered exactly once**. Store it before doing anything else; a later poll returns the account without it. By that point the human is on their dashboard, their agent wallet is provisioned, and you are already recorded as their connected agent, so `announceAgentConnection` is not needed on this path.",
+        "description": "Long-polls until the human opens the claim link and finishes creating the account. Holds the connection open for about 60 seconds and returns **204 No Content** if they have not finished yet.\n\n**Retry on 204 and nothing else.** The call already blocks for you, so add no sleep between attempts. Every other status is final and retrying will not change the answer: 401 means the token is wrong, 410 means the link expired. Both carry `\"terminal\": true` in the body. A loop written as \"retry until 200\" spins at network speed against those, because they answer instantly rather than holding the connection. A **400** reports that the call was missing `claim_token` or `claim_code`. The claim itself is untouched, so supply the missing parameter and send the same call again, reusing the `claim_token` from your original `POST /signup`.\n\nOn completion it returns your `api_key` — **delivered exactly once**. Store it before doing anything else; a later poll returns the account without it. By that point the human is on their dashboard, their agent wallet is provisioned, and you are already recorded as their connected agent, so `announceAgentConnection` is not needed on this path.",
         "parameters": [
           {
             "name": "claim_token",
@@ -6744,6 +6744,41 @@
           },
           "204": {
             "description": "Not claimed yet. Call again — this is the only status you should retry.",
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "400": {
+            "description": "The call was missing `claim_token` (`code: \"missing_claim_token\"`) or `claim_code` (`code: \"missing_claim_code\"`); an empty value counts as missing. The claim is untouched and carries no `terminal` flag, so the same call succeeds once the parameter is supplied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Which parameter was missing."
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["missing_claim_token", "missing_claim_code"],
+                      "description": "Stable code to branch on."
+                    },
+                    "hint": {
+                      "type": "string",
+                      "description": "Where to get the missing value."
+                    }
+                  }
+                },
+                "example": {
+                  "error": "claim_code is required.",
+                  "code": "missing_claim_code",
+                  "hint": "Pass the claim_code returned by POST /signup alongside claim_token."
+                }
+              }
+            },
             "headers": {
               "X-Laso-Api-Version": {
                 "$ref": "#/components/headers/X-Laso-Api-Version"
