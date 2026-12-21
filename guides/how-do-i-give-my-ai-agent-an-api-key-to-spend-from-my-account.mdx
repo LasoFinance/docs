@@ -1,0 +1,155 @@
+---
+title: "How do I give my AI agent an API key to spend from my account?"
+sidebarTitle: "Give an agent an API key"
+description: "Create a Laso API key for an AI agent in the dashboard, have the agent exchange it at agentAuth for an hour-long session, and keep its spending inside per-payment and 24-hour limits you set."
+---
+
+# How do I give my AI agent an API key to spend from my account?
+
+Create a `lasoak_` API key for the agent in the Laso dashboard at [laso.finance/agent/dashboard](https://laso.finance/agent/dashboard) and give it a label, then put the key wherever the agent reads its secrets. The agent sends the key to `POST /agentAuth` and gets back an `id_token` that lasts one hour, which it uses to order cards, send payments and pay x402 APIs from your account balance and managed wallet. Every payment is held to the spend limits you set, which default to \$1,000 per payment and \$2,500 across any rolling 24 hours.
+
+## What the key can and cannot do
+
+A `lasoak_` key has `access: full`: it can move money, but only within the account's spend limits. The agent can read those limits and cannot change them. Only you can, from the **Spend limit** screen in the dashboard. The per-payment limit ranges from \$1 to \$50,000 and the 24-hour limit from \$1 to \$100,000. The 24-hour limit counts payments, wallet sends and withdrawals together.
+
+The raw key is shown once. Laso stores only its sha256 hash, so a lost key cannot be recovered, only replaced. Each key has a `keyId` (the hash) and the `label` you gave it, which is how you find it later to revoke it.
+
+If the agent only needs to look at the account, connect it through the [account plugin](/guides/account-plugin) instead. Those connections are `access: read_only` and cannot move money.
+
+Creating, listing and revoking keys is free. Fees apply only to what the agent buys, are added on top of the amount, and are listed at `GET https://laso.finance/get-pricing`.
+
+## Step 1: Create the key
+
+In the dashboard, create a key and label it after the agent that will hold it, for example `shopping agent`. One key per agent means you can revoke one without signing out the others.
+
+If you already have a session, `createAgentApiKey` does the same thing. The raw `apiKey` is in this reply and never again.
+
+```bash
+curl -X POST https://laso.finance/createAgentApiKey \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{"userId":"usr_...","label":"shopping agent"}}'
+```
+
+```json
+{
+  "result": {
+    "apiKey": "lasoak_AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+    "keyId": "7703d7ab4c44f7652f07ef216ad656915998b81000db1cf9540b0f0da0168c47"
+  }
+}
+```
+
+If you do not have a Laso account yet, the agent can start one for you: `POST /signup` returns a `claim_url` for you to open, the account is created in your browser when you sign in, and `GET /signup-status` then delivers the agent its `lasoak_` key exactly once. See [Agent quick start](/guides/agent-quick-start).
+
+Store the key as a secret, for example an environment variable named `LASO_API_KEY`, not in a prompt or a file the agent shares.
+
+## Step 2: The agent exchanges the key for a session
+
+The agent sends the key as the Bearer token. A key sent in the request body is refused with `401`.
+
+```bash
+curl -X POST https://laso.finance/agentAuth \
+  -H "Authorization: Bearer $LASO_API_KEY"
+```
+
+```json
+{
+  "auth": {
+    "id_token": "eyJhbGciOiJSUzI1NiIs...",
+    "refresh_token": "AMf-vBx4N2...",
+    "expires_in": "3600"
+  },
+  "user_id": "usr_7aff81763cae58c936aa6de67dd5a95e",
+  "auth_url": "https://laso.finance/agent/dashboard/auth?code=K7MPQ-W3XZ9",
+  "callable_base_url": "https://laso.finance"
+}
+```
+
+`id_token` authenticates every other call for one hour. `auth_url` is a single-use login link for you, valid for 15 minutes, so you can watch what the agent does. The agent should pass it to you without opening it.
+
+When the hour is up, the agent gets a new `id_token` from `POST /auth` without sending the API key again:
+
+```bash
+curl -X POST https://laso.finance/auth \
+  -H "Content-Type: application/json" \
+  -d '{"grant_type":"refresh_token","refresh_token":"AMf-vBx4N2..."}'
+```
+
+## Step 3: The agent checks its limits before it spends
+
+`getAgentSpendLimit` returns `maxPaymentNowUsdc`, the most one payment may cost right now. The agent compares the fee-inclusive total against it before paying.
+
+```bash
+curl -X POST https://laso.finance/getAgentSpendLimit \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{"userId":"usr_7aff81763cae58c936aa6de67dd5a95e"}}'
+```
+
+The reply includes `maxPerPaymentUsdc`, `maxPerDayUsdc`, `spentLast24hUsdc`, `remainingTodayUsdc` and `maxPaymentNowUsdc`, in USDC. If a payment is over the limit, the agent should stop and ask you. Splitting it into smaller payments goes against the limit you set, and every piece counts toward the same 24-hour total.
+
+To see what there is to spend, `GET /get-account-balance` returns the account balance and the managed wallet balance in one call:
+
+```bash
+curl https://laso.finance/get-account-balance \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+From here the agent can [order a card](/guides/usa-prepaid-card), [send a Venmo or PayPal payment](/guides/send-payment) or [pay an x402 endpoint from the managed wallet](/guides/managed-wallet-payments). [What your agent can do](/guides/what-your-agent-can-do) lists the rest.
+
+## The same flow in TypeScript
+
+```typescript
+const auth = await fetch("https://laso.finance/agentAuth", {
+  method: "POST",
+  headers: { Authorization: `Bearer ${process.env.LASO_API_KEY}` },
+}).then((r) => r.json());
+
+const idToken = auth.auth.id_token;
+const userId = auth.user_id;
+
+const limits = await fetch("https://laso.finance/getAgentSpendLimit", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${idToken}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ data: { userId } }),
+}).then((r) => r.json());
+
+console.log("Most one payment can cost now:", limits.result.maxPaymentNowUsdc);
+```
+
+## When to take the key back
+
+Revoke a key from the dashboard, or with `revokeAgentApiKey` and the `keyId` from `listAgentApiKeys`. A revoked key cannot start a new session, and a session it already started lasts until its `id_token` expires, up to an hour. [How do I revoke my AI agent's access to my money?](/guides/how-do-i-revoke-my-ai-agents-access-to-my-money) covers it step by step.
+
+## FAQ
+
+### Can my AI agent create its own API key?
+
+The first key comes from you. Either create it in the dashboard, or let the agent call `POST /signup`, open the `claim_url` it hands you, and finish signing in, after which `GET /signup-status` gives the agent its key once. After that, a signed-in session can call `createAgentApiKey`, and you can see every live key with `listAgentApiKeys`.
+
+### How do I limit how much an agent with my API key can spend?
+
+Set the per-payment and 24-hour limits on the **Spend limit** screen in the dashboard. They default to \$1,000 and \$2,500, and the agent can read them but cannot raise them.
+
+### Should I give each AI agent its own key?
+
+Yes. Give each one a separate key with its own `label`, so `listAgentApiKeys` shows which agent last used which key, and revoking one leaves the others working.
+
+### What happens if my agent's API key leaks?
+
+Revoke it right away. Anyone holding it can spend only within your limits, and a session it already started ends within an hour. Lower the limits first if you are worried about that hour.
+
+### Can I give an agent read-only access to my account?
+
+Yes. Connect it through the [account plugin](/guides/account-plugin) with OAuth. That connection is `access: read_only` and cannot move money.
+
+## Related
+
+- [Authentication](/guides/authentication)
+- [Spend limit and activity log](/guides/managed-wallet-spend-limit)
+- [Agent quick start](/guides/agent-quick-start)
+- API reference: [`agentAuth`](/api-reference/agent-wallet/exchange-an-api-key-for-a-session), [`createAgentApiKey`](/api-reference/agent-wallet/create-an-api-key-for-the-agent), [`listAgentApiKeys`](/api-reference/agent-wallet/list-the-agents-api-keys), [`getAgentSpendLimit`](/api-reference/agent-wallet/get-the-agents-spend-limits)

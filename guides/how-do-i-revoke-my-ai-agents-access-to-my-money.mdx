@@ -59,7 +59,7 @@ The reply includes `maxPerPaymentUsdc`, `maxPerDayUsdc`, `spentLast24hUsdc`, `re
 
 If the agent is compromised and not just retired, also move funds out of the account balance, the managed wallet and any reloadable card. [Get USDC back out of an agent's account](/guides/how-do-i-withdraw-usdc-from-my-ai-agent) lists the call for each place.
 
-Then issue the replacement with `createAgentApiKey`, passing a `label` so you can recognize it later. The raw `apiKey` comes back once.
+Then issue the replacement with `createAgentApiKey` (see [Give an agent an API key](/guides/how-do-i-give-my-ai-agent-an-api-key-to-spend-from-my-account)), passing a `label` so you can recognize it later. The raw `apiKey` comes back once.
 
 ## FAQ
 
@@ -85,6 +85,7 @@ Nothing. Your balance, managed wallet and cards stay where they are. Revoking on
 
 ## Related
 
+- [How do I give my AI agent an API key to spend from my account?](/guides/how-do-i-give-my-ai-agent-an-api-key-to-spend-from-my-account)
 - [Authentication](/guides/authentication)
 - [Managed wallet guardrails](/guides/managed-wallet-guardrails)
-- API reference: [`revokeAgentApiKey`](/api-reference/agent-wallet/revoke-an-api-key), [`listAgentApiKeys`](/api-reference/agent-wallet/list-api-keys), [`getAgentSpendLimit`](/api-reference/agent-wallet/read-the-spend-limits)
+- API reference: [`revokeAgentApiKey`](/api-reference/agent-wallet/revoke-one-of-the-agents-api-keys), [`listAgentApiKeys`](/api-reference/agent-wallet/list-the-agents-api-keys), [`getAgentSpendLimit`](/api-reference/agent-wallet/get-the-agents-spend-limits)
