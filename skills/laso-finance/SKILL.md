@@ -15,7 +15,7 @@ metadata:
 
 # Laso Finance
 
-_Docs version `0e429545ae66`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `478bf4c563a7`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 Connect once, then load only the reference for the requested task. Setup does
 not require a purchase, a deposit, or reading the full API specification.
@@ -106,8 +106,13 @@ not requested). A newly minted session also includes `auth_url`.
   present, exactly as returned. Do not open it; it is their single-use login.
   It expires after 15 minutes. If your human says it failed or expired, call
   `GET /get-auth-link` with your Bearer token for a fresh `auth_url`.
-- `wallet.has_wallet: false`: direct your human to
-  https://laso.finance/agent/dashboard to finish wallet setup.
+- `wallet.has_wallet: false`: create the wallet yourself. Call
+  `POST https://laso.finance/createAgentWallet` with your Bearer token and body
+  `{"data":{"userId":"<user_id>"}}`. The reply's `result.address` is the
+  Solana address to fund (`result.baseAddress` is its Base side); give the full
+  `address` to your human and say **USDC on Solana**. Calling it again returns
+  the same wallet. Details are in
+  [Payments](https://laso.finance/skills/laso-finance/references/payments.md).
 - `wallet.needs_funding: true`: give the full `wallet.wallet_address` and say
   **USDC on Solana**. A `user_id` such as `usr_...` is not a deposit address.
 - `status: "error"`: act on the error. Do not restart signup for an existing

@@ -8,6 +8,17 @@ Optional. Only relevant once you actually need to buy something or move funds; s
 
 The setup helper already announces your connection. If you connected manually, use the setup instructions in [SKILL.md](https://laso.finance/SKILL.md) before spending.
 
+**Create the wallet (`createAgentWallet`).** If the setup helper or `getAgentWallet` reports `has_wallet: false`, the account has no managed wallet yet, and you can create it yourself with your own `user_id`:
+
+```bash
+curl https://laso.finance/createAgentWallet \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{"userId":"usr_..."}}'
+```
+
+Returns `{ "result": { "walletId": "...", "address": "...", "baseWalletId": "...", "baseAddress": "0x..." } }`. `address` is the wallet's Solana side and `baseAddress` its Base side; `walletId` and `baseWalletId` identify each side. Fund it at either address, as described at the end of this section. The call is free and idempotent: calling it again returns the wallet that already exists, so a retry never creates a second one. A `userId` other than your own is refused with `permission-denied`.
+
 **Pay an x402 endpoint (`agentX402Pay`).** Call it instead of paying a paywalled endpoint directly. It works two ways: pass `route` to name one of Laso's own routes (`get-card`, `order-gift-card`, `order-intl-card`, `get-push-to-card`, `send-payment`; each has its own section below), or pass `url` with the full `https` URL of **any external x402 endpoint**, and Laso settles that service's 402 payment challenge from the managed wallet. Both x402 challenge versions are supported, so an endpoint may advertise the payment amount as either `maxAmountRequired` (v1) or `amount` (v2). Optional `params` are added to the query string in either mode. Requests default to GET; for an external service that expects a POST, also pass `"method": "POST"` and a JSON `body`. It is a Firebase callable, so the request body is wrapped in a `data` object:
 
 ```bash

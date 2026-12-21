@@ -29,12 +29,13 @@ It is an alternative to the self-custody wallets in the [agent quickstart](/guid
 
 ## The calls
 
-All seven are Firebase callables at `https://laso.finance/<name>`, authorized with `Authorization: Bearer <id_token>`. Arguments go in a `data` object; responses come back in a `result` object.
+All eight live at `https://laso.finance/<name>` and are authorized with `Authorization: Bearer <id_token>`. `announceAgentConnection` and `getAgentWallet` use plain JSON: send the body as is and read the fields at the top level of the response. The other six, including `createAgentWallet`, are Firebase callables: arguments go in a `data` object, and responses come back in a `result` object.
 
-| Callable                  | Purpose                                        |
+| Endpoint                  | Purpose                                        |
 | ------------------------- | ---------------------------------------------- |
 | `announceAgentConnection` | Tell the human the agent connected             |
 | `getAgentWallet`          | Read the wallet address and balance            |
+| `createAgentWallet`       | Create the wallet if the account has none      |
 | `agentX402Pay`            | Pay a Laso route or any external x402 endpoint |
 | `agentWalletTransfer`     | Send USDC (or any token) out of the wallet     |
 | `agentWalletSwap`         | Swap a token the wallet holds into USDC        |
@@ -90,8 +91,18 @@ All seven are Firebase callables at `https://laso.finance/<name>`, authorized wi
     Send **USDC on Solana** to `wallet_address`, or **USDC on Base** to
     `base_wallet_address`. Both land in the same balance. Full steps are in
     [How do I fund my AI agent with USDC?](/guides/how-do-i-fund-my-ai-agent-with-usdc). If `needs_funding` is `true`,
-    ask your human for a deposit. If `has_wallet` is `false`, setup finishes at
-    [laso.finance/agent/dashboard](https://laso.finance/agent/dashboard).
+    ask your human for a deposit. If `has_wallet` is `false`, create the wallet
+    yourself, then fund the `address` it returns:
+
+    ```bash
+    curl -X POST https://laso.finance/createAgentWallet \
+      -H "Authorization: Bearer $LASO_ID_TOKEN" \
+      -H "Content-Type: application/json" \
+      -d '{"data":{"userId":"usr_..."}}'
+    ```
+
+    It returns `walletId` and `address` (the Solana side) plus `baseWalletId`
+    and `baseAddress` (the Base side). Calling it again returns the same wallet.
 
     <Warning>
       `wallet_address` and `base_wallet_address` are the only places to send

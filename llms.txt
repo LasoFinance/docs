@@ -1,6 +1,6 @@
 # Laso Finance
 
-_Docs version `0e429545ae66`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `478bf4c563a7`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 > Laso Finance lets people and AI agents spend stablecoins in the real world: single-load and reloadable prepaid cards, gift cards, push-to-card, Venmo and PayPal payouts, and bank payments, all funded with USDC. Agents call a payment-gated x402 HTTP API at https://laso.finance or the same surface as MCP tools; humans use the web dashboard and the mobile app.
 
@@ -46,7 +46,7 @@ An agent working in one area can fetch that area's index instead of this whole f
 
 ## Wallet and banking
 
-- [Managed agent wallet](https://docs.laso.finance/guides/managed-agent-wallet): A Laso-custodied Solana wallet that funds paid routes so the agent never holds a private key.
+- [Managed agent wallet](https://docs.laso.finance/guides/managed-agent-wallet): A Laso-custodied Solana wallet that funds paid routes so the agent never holds a private key. If `getAgentWallet` reports `has_wallet: false`, the agent creates it by calling `createAgentWallet` with `{ userId }` (idempotent).
 - [Paying external x402 services](https://docs.laso.finance/guides/managed-wallet-payments): `agentX402Pay` with a URL, a note, and a USDC cap. Pays endpoints that settle in USDC on Solana or on Base. Also covers swapping a stray token (USDT, SOL) to USDC with `agentWalletSwap` and sending any token with `agentWalletTransfer`'s `mint`.
 - [Guardrails](https://docs.laso.finance/guides/managed-wallet-guardrails): What Laso refuses on an external 402 challenge and why.
 - [Spend limit](https://docs.laso.finance/guides/managed-wallet-spend-limit): The per-payment and rolling 24-hour caps the account owner sets. Never split a payment to get under them.
