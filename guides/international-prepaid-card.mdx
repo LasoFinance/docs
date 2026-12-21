@@ -37,8 +37,7 @@ Order card           Queued (admin fulfills)    Ready              Depleted
   <Step title="Agent orders the card">
     Your agent calls `https://laso.finance/order-intl-card?amount=X` over x402,
     where X is the on-card amount in whole USD. The x402 price is that amount
-    plus the 3.8% fee. The on-card amount is
-    capped at \$1,000 whatever the fee.
+    plus the 3.8% fee. The on-card amount is capped at \$1,000 whatever the fee.
   </Step>
   <Step title="Order is queued">
     The response returns a `card_id` whose `state` and `status` are both
@@ -65,6 +64,7 @@ Once the order is fulfilled the card follows the same states as the USA card, do
 ## Key differences from the USA card
 
 - **Amount:** \$100 minimum, \$1,000 maximum on-card, in whole dollars (U.S. cards go as low as \$5)
+- **Minimum purchase:** Each purchase made with the card must be at least \$1. Smaller charges are declined, so leave at least \$1 on the card for the final purchase.
 - **Fee:** 3.8% on top of the on-card amount. The x402 price always reflects the rate in effect when you order.
 - **Fulfillment:** Queued until an admin manually orders the card (typically within 24 hours). During this window the card is in `state: "queued"` / `status: "queued"`.
 - **Cancellation:** While queued, you can cancel via `POST /cancel-intl-order` with the `card_id`. The charged amount is credited back to the account balance. Once fulfilled (state moves out of `queued`), cancellation is no longer possible.

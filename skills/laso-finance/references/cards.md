@@ -89,6 +89,8 @@ Order an international non-reloadable prepaid card (USD). Unlike `/get-card`, in
 
 Placing the order accepts the card issuer's terms on behalf of the account holder: the Cardholder Agreement (https://laso.finance/intl-card-cardholder-agreement.pdf), the E-Communications Disclosure (https://laso.finance/intl-card-e-communications-disclosure.pdf), and the Privacy Notice (https://laso.finance/intl-card-privacy-notice.pdf).
 
+Each purchase made with the card must be at least $1. Smaller charges are declined, so leave at least $1 on the card for the final purchase.
+
 If you change your mind, cancel a queued order via `POST /cancel-intl-order` — the charged amount is credited back to your account balance.
 
 Parameters:
