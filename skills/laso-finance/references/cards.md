@@ -869,7 +869,7 @@ A partner that sends the account holder its own charge and balance alerts usuall
 Requests an updated balance for a card.
 
 - For **U.S. non-reloadable** cards (default), the card is added to a retrieval queue and re-scraped from the issuer asynchronously. By default the request returns as soon as the refresh is queued; poll `GET /get-card-data` and watch `last_updated_timestamp`. Send `"wait": true` to hold the request open until the refresh lands instead: a 200 then carries the refreshed card under `card`, in the same shape `GET /get-card-data` returns. If a waited refresh has not finished after 50 seconds (usually because other refreshes are queued ahead of it) the response is a 202 with `status: "pending"` and the refresh keeps running: poll `GET /get-card-data`, do not call this route again. A waited refresh the issuer rejects returns 502 with code `refresh_failed`. Rate limited per card: one request every 5 minutes, and at most 12 refreshes in any rolling 24-hour period. Exceeding either limit returns HTTP 429, and a 202 still counts against both.
-- For **international non-reloadable** cards, a balance update request is recorded. A Laso admin will manually update the card balance within 24 hours. While a balance update is already pending for a card, additional requests for that card return 409.
+- For **international non-reloadable** cards, the request asks for a balance update. When automation is available, the update runs automatically and usually completes within a few minutes. If automation is unavailable, or the run occasionally fails, the update is done by hand. Poll `GET /get-card-data` with the `card_id` until `balance_update_requested_timestamp` is `null`. While a balance update is already pending for a card, additional requests for that card return 409.
 
 Headers:
 
@@ -955,7 +955,7 @@ Response for an international card:
 
 ```json
 {
-  "message": "Balance update requested. An admin will update the card balance within 24 hours."
+  "message": "Balance update requested. When automation is available, the update runs automatically and usually completes within a few minutes. If automation is unavailable, or the run occasionally fails, the update is done by hand. Poll GET /get-card-data with this card_id until balance_update_requested_timestamp is null."
 }
 ```
 

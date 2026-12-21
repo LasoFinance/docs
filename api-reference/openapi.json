@@ -3,7 +3,7 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "848a987fcc54",
+    "x-docs-revision": "0e429545ae66",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
@@ -5431,7 +5431,7 @@
       "post": {
         "operationId": "refreshCardData",
         "summary": "Trigger a card data refresh",
-        "description": "Requests an updated balance for a card.\n\nFor U.S. non-reloadable cards (default), the card is re-scraped from the issuer via a retrieval queue. By default the request returns as soon as the refresh is queued and the refresh is processed asynchronously; poll `GET /get-card-data` and watch `last_updated_timestamp`. Send `wait: true` to hold the request open until the refresh lands instead: a 200 then carries the refreshed card under `card` (balance, details and transactions, in the same shape as `GET /get-card-data`). If a waited refresh has not finished after 50 seconds (usually because other refreshes are ahead of it in the queue) the response is a 202 with `status: \"pending\"` and the refresh keeps running, so poll `GET /get-card-data` rather than calling this again. A waited refresh the issuer rejects returns 502 with code `refresh_failed`. Rate limited per card to one request every 5 minutes, and to at most 12 refreshes in any rolling 24-hour period; a 202 still counts against both.\n\nFor international non-reloadable cards, a balance update request is recorded; an admin will manually update the balance within 24 hours. `wait` is ignored. While a balance update is already pending for a card, additional requests for that card return 409.\n\nRequires a Bearer token from `/auth` or `/get-card`.",
+        "description": "Requests an updated balance for a card.\n\nFor U.S. non-reloadable cards (default), the card is re-scraped from the issuer via a retrieval queue. By default the request returns as soon as the refresh is queued and the refresh is processed asynchronously; poll `GET /get-card-data` and watch `last_updated_timestamp`. Send `wait: true` to hold the request open until the refresh lands instead: a 200 then carries the refreshed card under `card` (balance, details and transactions, in the same shape as `GET /get-card-data`). If a waited refresh has not finished after 50 seconds (usually because other refreshes are ahead of it in the queue) the response is a 202 with `status: \"pending\"` and the refresh keeps running, so poll `GET /get-card-data` rather than calling this again. A waited refresh the issuer rejects returns 502 with code `refresh_failed`. Rate limited per card to one request every 5 minutes, and to at most 12 refreshes in any rolling 24-hour period; a 202 still counts against both.\n\nFor international non-reloadable cards, the request asks for a balance update. When automation is available, the update runs automatically and usually completes within a few minutes. If automation is unavailable, or the run occasionally fails, the update is done by hand. Poll `GET /get-card-data` with the `card_id` until `balance_update_requested_timestamp` is null. `wait` is ignored. While a balance update is already pending for a card, additional requests for that card return 409.\n\nRequires a Bearer token from `/auth` or `/get-card`.",
         "security": [
           {
             "BearerAuth": []
@@ -5469,7 +5469,7 @@
         },
         "responses": {
           "200": {
-            "description": "Without `wait`: the refresh was queued (U.S.) or the admin balance update was recorded (international). With `wait: true` on a U.S. card: the refresh finished and `card` is the refreshed card.",
+            "description": "Without `wait`: the refresh was queued (U.S.) or a balance update was requested (international). With `wait: true` on a U.S. card: the refresh finished and `card` is the refreshed card.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5530,9 +5530,9 @@
                     }
                   },
                   "intlRequested": {
-                    "summary": "International card update recorded",
+                    "summary": "International card update requested",
                     "value": {
-                      "message": "Balance update requested. An admin will update the card balance within 24 hours."
+                      "message": "Balance update requested. When automation is available, the update runs automatically and usually completes within a few minutes. If automation is unavailable, or the run occasionally fails, the update is done by hand. Poll GET /get-card-data with this card_id until balance_update_requested_timestamp is null."
                     }
                   }
                 }
@@ -13226,7 +13226,7 @@
           },
           "balance_update_requested_timestamp": {
             "type": ["number", "null"],
-            "description": "International cards only. Unix timestamp (ms) of an outstanding admin balance update request, or null if none is pending."
+            "description": "International cards only. Unix timestamp (ms) of a pending balance update request, or null if none is pending. It returns to null when the update completes."
           },
           "queued_order_card_id": {
             "type": ["string", "null"],
