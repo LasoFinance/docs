@@ -1,0 +1,239 @@
+---
+title: "How do I let my AI agent save the people it pays so it can pay them again?"
+sidebarTitle: "Save people to pay again"
+description: "Laso keeps three saved-recipient lists an AI agent can read for free: Venmo and PayPal recipients, bank payout recipients, and a named address book for USDC. How to list, save and reuse each one, with a TypeScript example."
+---
+
+# How do I let my AI agent save the people it pays so it can pay them again?
+
+Give the agent a payments account that stores recipients on the server, and have it read that list before every payment. On Laso, an agent can read three saved lists for free: the Venmo and PayPal recipients the account has paid before (`GET /payment-recipients`), the bank accounts registered for payouts (`GET /bank-recipients`), and a named address book for USDC transfers (`GET /listAddressBook`). The agent looks up "Jane" in the list, reads the saved details back to the owner, and pays without asking for the phone number, bank details or wallet address again.
+
+## The three saved lists
+
+| Paying by       | How a recipient gets saved                                                  | List them                                | What the agent passes when it pays                                      |
+| --------------- | --------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
+| Venmo or PayPal | Automatically, the first time the account pays them                         | `GET /payment-recipients?platform=venmo` | The entry's `handle`, as `recipient_id` on `/send-payment`              |
+| U.S. bank (ACH) | `createBankingRecipient`, then `addBankingDestination`                      | `GET /bank-recipients`                   | The `destination_id`, on `/send-bank-payment`                           |
+| USDC on Solana  | `POST /saveAddressBookEntry`, or the owner adds the name in their dashboard | `GET /listAddressBook`                   | The entry's `address`, as `destinationAddress` on `agentWalletTransfer` |
+
+All three lists are stored on the Laso account, so they survive a restart of the agent. Each call takes the `id_token` from [`/auth`](/guides/authentication) as a Bearer token.
+
+## Costs and limits
+
+Saving, listing, renaming and removing recipients is free. Only the payment has a fee:
+
+| Payment                  | Fee                   | Amount per payment            |
+| ------------------------ | --------------------- | ----------------------------- |
+| Venmo or PayPal          | 4.9%, minimum \$1.50  | \$5 to \$1,000                |
+| U.S. bank account, ACH   | 0.25%, minimum \$1.50 | \$10 to \$50,000              |
+| USDC to a Solana address | No Laso fee           | Up to the owner's spend limit |
+
+The fee is added on top of the amount, so the recipient receives the full amount. These numbers come from [`GET /get-pricing`](https://laso.finance/get-pricing), which an agent can read at any time without paying.
+
+## Venmo and PayPal recipients
+
+Nothing needs to be saved by hand. After the first [`/send-payment`](/guides/send-payment) to a phone number or email, that person appears in the list:
+
+```bash
+curl "https://laso.finance/payment-recipients?platform=venmo" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+```json
+{
+  "user_id": "usr_...",
+  "platform": "venmo",
+  "recipients": [
+    {
+      "recipient_id": "aQ3xK9mZpL2vB7nR4tYw",
+      "handle": "5551234567",
+      "name": "Jane Doe",
+      "display_name": "Jane (dog walker)",
+      "total_sent": 140,
+      "send_count": 7,
+      "last_sent_timestamp": 1766400000000
+    }
+  ]
+}
+```
+
+Each entry carries two ids. `handle` is the phone number (Venmo) or email (PayPal) to pay, and it goes in the `recipient_id` parameter of `/send-payment`. The entry's own `recipient_id` is an id for the saved entry, used to rename, archive or remove it. Passing that id to `/send-payment` does not pay the saved person.
+
+To give an entry a label the owner will recognize, or to hide one that is no longer used:
+
+```bash
+curl -X POST "https://laso.finance/payment-recipients" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"platform":"venmo","recipient_id":"aQ3xK9mZpL2vB7nR4tYw","display_name":"Jane (dog walker)"}'
+```
+
+Send `"archived": true` in the same body to hide an entry while keeping its history. `DELETE /payment-recipients` removes the entry for good, and payment history is kept either way.
+
+## Bank payout recipients
+
+A bank recipient is saved once, with two calls: `createBankingRecipient` for the person or company, and `addBankingDestination` for their bank account. The second call returns a `destinationId`. The [bank accounts guide](/guides/agent-bank-accounts) has the full request bodies and the one-time banking profile setup, which includes identity verification by the account owner.
+
+After that, the agent reads the list and pays by id:
+
+```bash
+curl "https://laso.finance/bank-recipients" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+Each recipient has a `name` and a `destinations` array. Each destination has a `destination_id`, `bank_name`, `account_holder_name`, `account_number_last4`, and a `nickname` when one is set. Account numbers come back masked to the last four digits, so the agent can confirm "the account ending 4821" without ever holding the full number. Pass the `destination_id` to [`/send-bank-payment`](/guides/send-bank-payment).
+
+## A named address book for USDC
+
+For transfers from the [managed wallet](/guides/managed-agent-wallet), the address book maps a name to a Solana address. The owner can add names in the dashboard, and the agent can save one too:
+
+```bash
+curl -X POST "https://laso.finance/saveAddressBookEntry" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"address":"7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU","name":"Coffee vendor"}'
+```
+
+The address is the entry's key. Saving an address that is already in the book renames it, so the call is safe to retry. Names are capped at 60 characters.
+
+```bash
+curl "https://laso.finance/listAddressBook" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+```json
+{
+  "entries": [
+    {
+      "address": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+      "name": "Coffee vendor",
+      "saved_at": 1766400000000,
+      "last_used_at": 1766486400000,
+      "send_count": 3
+    }
+  ]
+}
+```
+
+`agentWalletTransfer` takes the address and does not accept a name. If the owner renamed an entry between asking and sending, a name-based send would go to a different address than they meant. The agent resolves the name, says the address back to the owner, then sends:
+
+```bash
+curl -X POST "https://laso.finance/agentWalletTransfer" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{"userId":"usr_...","destinationAddress":"7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU","amount":"20.00"}}'
+```
+
+## Example: pay a saved Venmo recipient by name
+
+This function finds a saved recipient by name and pays them from the managed wallet with [`agentX402Pay`](/guides/managed-wallet-payments). It refuses to guess when the name matches more than one person or nobody.
+
+```typescript
+const API = "https://laso.finance";
+const headers = {
+  Authorization: `Bearer ${process.env.LASO_ID_TOKEN}`,
+  "Content-Type": "application/json",
+};
+
+type SavedRecipient = {
+  recipient_id: string; // id of the saved entry
+  handle: string; // phone number (Venmo) or email (PayPal)
+  name: string; // "Jane Doe"
+  display_name?: string; // the owner's label
+  total_sent: number;
+  last_sent_timestamp?: number;
+};
+
+export async function payAgain(
+  userId: string,
+  platform: "venmo" | "paypal",
+  query: string,
+  amount: number
+) {
+  const res = await fetch(`${API}/payment-recipients?platform=${platform}`, {
+    headers,
+  });
+  if (!res.ok) {
+    throw new Error(`Could not list saved recipients: ${res.status}`);
+  }
+  const { recipients } = (await res.json()) as {
+    recipients: SavedRecipient[];
+  };
+
+  const q = query.toLowerCase();
+  const matches = recipients.filter(
+    (r) =>
+      r.name.toLowerCase().includes(q) ||
+      (r.display_name ?? "").toLowerCase().includes(q)
+  );
+  if (matches.length !== 1) {
+    // Zero or several matches: hand the list back so the owner can choose.
+    return { state: "ask_owner", matches };
+  }
+
+  const person = matches[0];
+  const [firstName, ...rest] = person.name.split(" ");
+  const pay = await fetch(`${API}/agentX402Pay`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      data: {
+        userId,
+        route: "send-payment",
+        params: {
+          amount,
+          platform,
+          recipient_id: person.handle, // the handle, not the entry id
+          recipient_first_name: firstName,
+          recipient_last_name: rest.join(" "),
+        },
+      },
+    }),
+  });
+  const { result } = await pay.json();
+  return { state: result?.status === 202 ? "sent" : "check", result };
+}
+```
+
+A `202` means the payout was accepted. Follow it with `GET /get-payment-status` until `state` is `complete`. `/send-payment` accepts English letters only in the first and last name, so check a saved name that has other characters with the owner before sending.
+
+## Limits
+
+- The lists do not cross payment types. A person paid by Venmo is not in the bank list or the address book.
+- The address book holds Solana addresses. A USDC send to a Base address takes the `0x` address directly.
+- Sending to a debit card with [`/get-push-to-card`](/guides/push-to-card) has no saved list. The recipient enters their own card details each time.
+- Venmo payouts go to 10-digit U.S. phone numbers, and bank payouts through `/send-bank-payment` go to U.S. bank accounts.
+- The first Venmo or PayPal payout from an account needs identity verification by the owner. Bank payouts need it too, as part of the banking profile.
+- A saved recipient is not an approval. Every payment still counts against the owner's [spend limits](/guides/managed-wallet-spend-limit).
+
+If the agent pays people through another provider, use that provider's saved-payee API. A recipient list kept only in the agent's prompt or memory is lost on restart and can be changed by anything the agent reads, so keep it on the server in either case.
+
+## FAQ
+
+### How does my AI agent remember someone's Venmo after paying them once?
+
+It does not need to. Laso saves the recipient on the account after the first payment, and `GET /payment-recipients?platform=venmo` returns them with their phone number in `handle`.
+
+### How do I let my AI agent pay a saved bank account without giving it the account number?
+
+Register the account once with `addBankingDestination`, then have the agent pay the `destination_id` it reads from `GET /bank-recipients`. That list shows only the last four digits of the account number.
+
+### Can my AI agent send USDC to a name instead of a wallet address?
+
+The agent looks the name up with `GET /listAddressBook` and sends to the address it finds. `agentWalletTransfer` accepts only an address, so the agent should read the address back to the owner before sending.
+
+### How do I stop my AI agent from paying the wrong person when two names look alike?
+
+Have it compare `display_name`, `total_sent` and `last_sent_timestamp` across the matching entries and ask the owner when more than one fits. The example above returns the matches without paying in that case.
+
+### How do I remove someone my AI agent should no longer pay?
+
+Archive a Venmo or PayPal entry with `POST /payment-recipients` and `"archived": true`, remove an address book entry with `DELETE /deleteAddressBookEntry`, or delete a bank recipient with `deleteBankingRecipient`. Past payments stay in the history.
+
+## Related
+
+- [Send a payment with Venmo or PayPal](/guides/send-payment)
+- [Send dollars to a bank account](/guides/send-bank-payment)
+- [Let an AI agent pay a freelancer or contractor](/guides/how-do-i-let-my-ai-agent-pay-a-freelancer-or-contractor)
+- [Stop an agent from paying for the same thing twice](/guides/how-do-i-stop-my-ai-agent-from-paying-for-the-same-thing-twice)
+- API reference: [`GET /payment-recipients`](/api-reference/list-saved-venmo-and-paypal-recipients), [`POST /payment-recipients`](/api-reference/rename-or-archive-a-saved-recipient), [`GET /bank-recipients`](/api-reference/list-saved-bank-payout-recipients), [`GET /listAddressBook`](/api-reference/list-saved-address-book-recipients), [`POST /saveAddressBookEntry`](/api-reference/save-or-rename-a-recipient), [`agentWalletTransfer`](/api-reference/agent-wallet/send-usdc-or-any-token-from-the-managed-wallet)

@@ -211,6 +211,8 @@ curl -X POST "https://laso.finance/payment-recipients" \
 
 `DELETE /payment-recipients` with the same `platform` and `recipient_id` (in the query string or the JSON body) removes the entry. Payment history is kept, but the removal cannot be undone through the API, so confirm before removing someone your human did not ask you to remove.
 
+Bank recipients and USDC addresses have saved lists of their own. [How do I let my AI agent save the people it pays so it can pay them again?](/guides/how-do-i-let-my-ai-agent-save-the-people-it-pays) covers all three.
+
 ## Tell your agent
 
 <AccordionGroup>
