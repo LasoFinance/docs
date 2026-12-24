@@ -1,0 +1,192 @@
+---
+title: "How do I make my AI agent ask me before it buys something?"
+sidebarTitle: "Ask me before buying"
+description: "Put the approval in the payment step, where the agent cannot skip it. Three working setups: a saved card that needs your passkey on every order, a spend limit that refuses anything larger, and a confirmation prompt in Claude Code or your own code."
+---
+
+# How do I make my AI agent ask me before it buys something?
+
+Put the approval in the payment step, where the agent cannot skip it. With Laso, the agent can shop with `POST /buy-with-saved-card`, which charges nothing until you approve that exact cart with your passkey on your own device. If you only want to be asked about larger purchases, set a per-payment spend limit in the Laso dashboard: anything above it is refused, and the agent has to come to you.
+
+An instruction such as "always check with me first" in the prompt is worth adding, but the model can forget it or be talked out of it by text on a web page. Each setup below holds even when that happens.
+
+## Which setup to use
+
+| You want to approve                    | Use                                  | What happens without your approval               |
+| -------------------------------------- | ------------------------------------ | ------------------------------------------------ |
+| Every order, from your own card        | `POST /buy-with-saved-card`          | The order waits and nothing is charged           |
+| Only payments above an amount          | The Laso per-payment spend limit     | The payment is refused before anything is signed |
+| Every payment Claude Code makes        | An `ask` permission rule             | Claude Code does not run the payment tool        |
+| Every payment an agent you built makes | A confirmation step in your own code | Your code never sends the payment                |
+
+You can combine them. A common pairing is a low spend limit for small unattended purchases, plus the saved card for everything else.
+
+## Approve every order with your passkey
+
+You save a card you already own once, on a page that encrypts it on your device ([saved card](/guides/saved-card)). After that the agent describes what to buy and gets back a priced cart:
+
+```bash
+curl -X POST "https://laso.finance/buy-with-saved-card" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ask": "a 16 oz bag of Colombian ground coffee from Amazon",
+    "delivery_address": {
+      "street": "1900 Jefferson St",
+      "city": "San Francisco",
+      "state": "CA",
+      "zip": "94123",
+      "phone": "+14155550100",
+      "name": "Ada Lovelace"
+    }
+  }'
+```
+
+The agent shows you the items and `total_cents`. When you say yes, it sends the cart's `hash` back as `confirm`, with the same `conversation_id` and `delivery_address`. The reply is a link for you:
+
+```json
+{
+  "status": "awaiting_approval",
+  "approval_url": "https://.../authorize?id=...",
+  "charge_status": "none"
+}
+```
+
+You open `approval_url` on your own device and approve with your passkey. The agent then repeats the same confirm and gets `order_placed`. If the price or items changed in the meantime, the reply is `conflict` with `error_code: "cart_changed"`, and the agent has to show you the new cart.
+
+Your approval covers `approved_ceiling_cents`, the most the merchant may charge once final tax and shipping settle. It can be higher than `total_cents`, so read both. The route is free, is in beta, and shops merchants such as Amazon, Walmart, Target, Best Buy and DoorDash. [Buy with a saved card](/guides/saved-card-purchases) has every status and error.
+
+## Get asked only about larger purchases
+
+When the agent pays from a [managed Laso wallet](/guides/managed-agent-wallet), every payment is checked against two limits you set under **Spend limit** in the [dashboard](https://laso.finance/agent/dashboard):
+
+- **Per payment:** \$1,000 by default, from \$1 to \$50,000.
+- **Rolling 24 hours:** \$2,500 by default, from \$1 to \$100,000.
+
+Set the per-payment limit to the most you are happy for the agent to spend without asking. At \$25, it can buy a \$10 prepaid card alone, and a \$60 one is refused before anything is signed. The refusal tells the agent to stop and take it to you. You can then raise the limit, approve a smaller amount, or buy it yourself. If you raise it for one purchase, lower it again afterwards.
+
+The agent can read the limits and cannot change them. It should check before it tries to pay:
+
+```bash
+curl -X POST https://laso.finance/getAgentSpendLimit \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{"userId":"usr_..."}}'
+```
+
+If the total with fees is above `maxPaymentNowUsdc` in the reply, the agent should ask you. Several small payments can still add up without a question, so set the 24-hour limit as well.
+
+The limits cover wallet payments, wallet transfers and withdrawals. They do not cover later charges on a card the agent already holds. A prepaid card can be spent down to zero without another question, so load it with only the amount you agreed to.
+
+## Make Claude Code ask before each payment
+
+If Claude Code pays through the [Laso MCP server](/guides/mcp-server), add the tools that spend money to the `ask` list in your `settings.json`. Claude Code then [prompts for confirmation](https://code.claude.com/docs/en/permissions) when Claude tries to use one of them, even if a broader allow rule also matches.
+
+```json
+{
+  "permissions": {
+    "ask": [
+      "mcp__laso__order_card",
+      "mcp__laso__order_intl_card",
+      "mcp__laso__order_gift_card",
+      "mcp__laso__push_to_card",
+      "mcp__laso__send_payment",
+      "mcp__laso__send_bank_payment",
+      "mcp__laso__fund_card_balance",
+      "mcp__laso__fund_card_from_account_balance",
+      "mcp__laso__pay_x402_endpoint",
+      "mcp__laso__agent_wallet_transfer",
+      "mcp__laso__agent_wallet_swap",
+      "mcp__laso__withdraw"
+    ]
+  }
+}
+```
+
+The names assume you added the server as `laso`, with `claude mcp add --transport http laso https://laso.finance/mcp`. Reading a balance or a price still runs without a prompt. To be asked about every Laso tool, use the single rule `mcp__laso__*`.
+
+The rule covers the MCP tools only. If a Laso API key is also in the shell environment, Claude could call the API with `curl`, so connect through the browser sign-in and keep the key out of the environment.
+
+## Add the question to an agent you built
+
+Keep the Laso session in your own code and give the model a tool that can only request a purchase. Your code asks you, then pays. This Node example buys a USA prepaid card, which has no fee, so the amount you see is the full price:
+
+```typescript
+import { createInterface } from "node:readline/promises";
+
+const callLaso = async (name: string, data: object) => {
+  const response = await fetch(`https://laso.finance/${name}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.LASO_ID_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ data }),
+  });
+  const reply = await response.json();
+  if (!response.ok) {
+    throw new Error(reply.error?.message ?? `HTTP ${response.status}`);
+  }
+  return reply.result;
+};
+
+// The tool you expose to the model. It never sees the session token.
+export const requestCard = async (amount: number, reason: string) => {
+  const terminal = createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  const answer = await terminal.question(
+    `Buy a $${amount} prepaid card for "${reason}"? (yes/no) `
+  );
+  terminal.close();
+  if (answer.trim().toLowerCase() !== "yes") {
+    return { approved: false };
+  }
+
+  const payment = await callLaso("agentX402Pay", {
+    userId: process.env.LASO_USER_ID,
+    route: "get-card",
+    params: { amount },
+  });
+  return { approved: true, status: payment.status, body: payment.body };
+};
+```
+
+`status` is the card route's own HTTP status, so check that it is `200` before the agent goes on. Swap the terminal question for a Slack message, an email or a push notification if you are not at the keyboard. For a third-party x402 `url`, pass the price you approved as `maxAmountUsdc`, and a higher quote is refused ([guardrails](/guides/managed-wallet-guardrails)).
+
+## Limits of an approval step
+
+- **You have to be reachable.** A saved card order or a blocked payment waits for you. For work that runs overnight, a low spend limit lets small purchases continue.
+- **Frequent prompts get less attention.** If you get many prompts for a few cents each, raise the threshold and read the larger ones properly.
+- **You can still approve the wrong thing.** Check the merchant, the items, the address and the total before you say yes.
+
+## FAQ
+
+### How do I let my agent make small purchases but ask me about big ones?
+
+Set the per-payment limit in the Laso dashboard to your threshold, from \$1 upwards. Wallet payments at or under it go through, as long as they also fit the 24-hour limit, and anything above it is refused until you raise the limit.
+
+### Is telling the AI "ask me first" in the prompt enough?
+
+No. A prompt is an instruction the model can miss or be tricked into ignoring. Use a control outside the model, such as a passkey approval, a spend limit or a permission rule.
+
+### Can my agent approve its own purchase?
+
+Not with a saved card, because the approval needs your passkey on your device. An agent session also cannot raise its own spend limit: `setAgentSpendLimit` refuses it.
+
+### What happens if I never answer the approval request?
+
+With a saved card, the order is not placed and `charge_status` stays `none`. The agent can ask for a fresh cart later.
+
+### How do I stop my agent from spending anything at all?
+
+Revoke its API key in the dashboard, which ends its access within an hour. [How do I revoke my AI agent's access to my money?](/guides/how-do-i-revoke-my-ai-agents-access-to-my-money) has the steps.
+
+## Related
+
+- [Buy with a saved card](/guides/saved-card-purchases)
+- [Spend limit and activity log](/guides/managed-wallet-spend-limit)
+- [How do I let my AI agent shop on Amazon for me?](/guides/how-do-i-let-my-ai-agent-shop-on-amazon-for-me)
+- API reference: [`buy-with-saved-card`](/api-reference/cards/shop-and-pay-with-the-holders-saved-card), [`getAgentSpendLimit`](/api-reference/agent-wallet/get-the-agents-spend-limits)
