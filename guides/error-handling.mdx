@@ -275,6 +275,8 @@ USA cards are temporarily unavailable from our card provider. `/get-card` answer
 
 Every authenticated POST route that changes state (`/withdraw`, `/withdraw-card-balance`, `/create-reloadable-card`, `/start-card-issuer-link`, `/verify-card-issuer-link`, `/disconnect-card-issuer`, `/share-card-issuer-identity`, `/submit-card-issuer-identity`, `/fund-card-from-account-balance`, `/update-card-notification-settings`, `/create-saved-card-link`, `/buy-with-saved-card`, `/cancel-intl-order`, `/refresh-card-data`, `/register-webhook`, `/delete-webhook`, `/payment-recipients`, `/submit-verification-share`) accepts an `Idempotency-Key` header. Generate a fresh UUID for each action and send the same value on every retry of that action. The first request runs normally; a retry within 24 hours returns the recorded response with an `Idempotency-Replayed: true` header instead of executing the write again, so a timeout or dropped connection can never turn one withdrawal into two. Keys are scoped to your account.
 
+Paid `GET` routes such as `/get-card` and `/send-payment` do not take this header. After a timeout on one of those, look up the order before paying again. See [How do I stop my AI agent from paying for the same thing twice?](/guides/how-do-i-stop-my-ai-agent-from-paying-for-the-same-thing-twice).
+
 ### 202 Accepted and 502 Bad Gateway (card refresh with `wait`)
 
 `POST /refresh-card-data` with `"wait": true` holds the request open for up to 50 seconds while a U.S. card is refreshed. Two responses mean the refresh did not come back finished.

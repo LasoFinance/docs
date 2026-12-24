@@ -1,0 +1,181 @@
+---
+title: "How do I stop my AI agent from paying for the same thing twice?"
+sidebarTitle: "Stop double payments"
+description: "Save each purchase before paying, reuse one Idempotency-Key on every retry, and look up the original order after a timeout. Which Laso calls are safe to repeat, which are not, and a TypeScript example."
+---
+
+# How do I stop my AI agent from paying for the same thing twice?
+
+Have the agent save each purchase with its own ID before it pays, send that ID as the `Idempotency-Key` on every retry, and look up the original order before paying again after a timeout. On Laso, a retried `POST` with the same `Idempotency-Key` returns the saved response of the first one for 24 hours instead of running again. Paid orders such as cards and Venmo payments do not take that key, so the agent checks `GET /get-card-data` or `GET /get-payment-status` first.
+
+## Why agents pay twice
+
+- **A timeout.** The payment went through, the reply was lost, and the agent treats the missing reply as a failure.
+- **A new key on each attempt.** An idempotency key generated inside the retry loop is different every time, so the server sees separate requests.
+- **Two runs of the same job.** A restarted process or a second scheduled run has no memory of what the first one bought.
+- **A pending order read as a failed one.** A USA prepaid card comes back as `pending` for about 7 to 10 seconds. It is already issued and paid for.
+
+## Which Laso calls are safe to repeat
+
+| Call                                                                           | What happens if the agent repeats it                                                         | What to do after a timeout                                                                              |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `POST /withdraw`, `/create-reloadable-card`, `/fund-card-from-account-balance` | Same `Idempotency-Key` within 24 hours: the first response is returned again                 | Look for the first request, then retry with the same key and body                                       |
+| `fundAgentWallet`                                                              | Same `idempotencyKey` in the body: returns the first transfer with `alreadySubmitted: true`  | Retry with the same key                                                                                 |
+| The same signed x402 payment, sent again from your own wallet                  | Refused with `409` and `code: "payment_already_used"`, and nothing is charged for the repeat | Look up the order before signing a new payment                                                          |
+| `agentX402Pay` for a card, gift card or payout                                 | Each call signs a new payment, so a repeat can buy a second one                              | Look up the order in the [table below](#where-to-look-up-an-order)                                      |
+| `agentWalletTransfer`                                                          | Each call is a new send                                                                      | Compare `spentLast24hUsdc` from `getAgentSpendLimit` with its value before the send, then ask the owner |
+
+[Error handling](/guides/error-handling#safe-retries-with-idempotency-key) lists every `POST` route that accepts `Idempotency-Key`. Checking an order or a limit is free.
+
+## Step 1: Save the purchase before paying
+
+Write a row to storage that survives a restart, with an ID, what is being bought, the amount and the start time. Build the ID from the job itself, for example `invoice-1042` or `weekly-groceries-2026-12-22`, so a second run of the same job finds the same row and stops. Put a unique constraint on the ID so two runs cannot both create it.
+
+Laso cannot tell that two orders with different IDs are for the same real purchase. This row is the only place that is recorded.
+
+## Step 2: Reuse one key on every retry
+
+Generate the `Idempotency-Key` once, save it with the row, and send the same value each time. Any string up to 255 characters works, and keys are scoped to your account.
+
+```bash
+curl -X POST https://laso.finance/withdraw \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Idempotency-Key: payout-2026-12-22-treasury" \
+  -H "Content-Type: application/json" \
+  -d '{"amount":25,"solana_address":"YOUR_SOLANA_ADDRESS"}'
+```
+
+If the first request already finished, the reply carries `Idempotency-Replayed: true` and no second withdrawal is made. Two errors can come back:
+
+- `409` with `code: "idempotency_key_in_progress"`: the first request is still running. Wait a moment and send the same key again.
+- `422` with `code: "idempotency_key_reused"`: the key was used with a different body or route. Fix the body, or use a new key if this is a new purchase.
+
+Only a finished request with a response below `500` is saved. After a `5xx` or a dropped connection, read `GET /get-withdrawal-status` first, then retry with the same key if the withdrawal is not listed.
+
+## Step 3: After a timeout, look before paying again
+
+Wait a minute or two so the first request can finish, then look for the order.
+
+### Where to look up an order
+
+| What the agent was paying for      | Where to look                                                          | Match on                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
+| USA prepaid card                   | `GET /get-card-data`                                                   | `usd_amount`, `timestamp`                                  |
+| International prepaid card         | `GET /get-card-data?card_type=Non-Reloadable%20International`          | `usd_amount`, `timestamp`                                  |
+| Gift card                          | `GET /get-card-data?card_type=Gift%20Card`                             | `laso_server_id`, `amount`, `timestamp`                    |
+| Venmo or PayPal payment            | `GET /get-payment-status`                                              | `amount_pre_fees`, `platform`, recipient name, `timestamp` |
+| Bank payment                       | `POST /listBankingTransactions`                                        | `amount`, `recipientAccountLast4`, `createdTimestamp`      |
+| Payment to someone else's x402 API | Activity list in the [dashboard](https://laso.finance/agent/dashboard) | URL, amount, on-chain signature                            |
+
+If the order is there, use it. If it is missing, read `balance` from `GET /get-account-balance`. When a payment settles and the order then fails, the USDC stays in the Laso account balance, and the agent can take it back with `POST /withdraw`.
+
+Push to card has no order to look up, because the recipient finishes it in their browser. If that reply is lost, the agent should stop and ask the owner. A bank payment can also take a few minutes to appear in the list.
+
+## Example: send a Venmo payment once
+
+This function pays from the [managed wallet](/guides/managed-agent-wallet). If it does not get a clear acceptance back, it searches for the payout and reports what it found. It never pays a second time by itself.
+
+```typescript
+const API = "https://laso.finance";
+const headers = {
+  Authorization: `Bearer ${process.env.LASO_ID_TOKEN}`,
+  "Content-Type": "application/json",
+};
+
+type Purchase = {
+  id: string; // unique in your database, e.g. "invoice-1042"
+  startedAt: number; // ms, saved before paying
+  amount: number;
+  platform: "venmo" | "paypal";
+  recipientId: string; // Venmo phone number or PayPal email
+  firstName: string;
+  lastName: string;
+};
+
+async function findPayout(p: Purchase) {
+  const res = await fetch(`${API}/get-payment-status`, { headers });
+  if (!res.ok) {
+    throw new Error(`Could not check payouts: ${res.status}`);
+  }
+  const { payments } = await res.json();
+  return payments.find(
+    (x: any) =>
+      x.platform === p.platform &&
+      x.amount_pre_fees === p.amount &&
+      x.recipient_first_name === p.firstName &&
+      x.recipient_last_name === p.lastName &&
+      x.timestamp >= p.startedAt - 60_000
+  );
+}
+
+// Call this only after inserting the purchase row succeeded.
+export async function payOnce(p: Purchase, userId: string) {
+  let result: any = null;
+  try {
+    const res = await fetch(`${API}/agentX402Pay`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        data: {
+          userId,
+          route: "send-payment",
+          params: {
+            amount: p.amount,
+            platform: p.platform,
+            recipient_id: p.recipientId,
+            recipient_first_name: p.firstName,
+            recipient_last_name: p.lastName,
+          },
+        },
+      }),
+    });
+    result = (await res.json()).result;
+  } catch {
+    // The reply was lost. The payment may still have gone through.
+  }
+  if (result?.status === 202) {
+    return { state: "sent", detail: result.body };
+  }
+  await new Promise((resolve) => setTimeout(resolve, 120_000));
+  const payout = await findPayout(p);
+  return payout
+    ? { state: "sent", detail: payout }
+    : { state: "check", detail: result };
+}
+```
+
+Save the returned state on the purchase row. On `check`, read `detail` for the refusal (for example, a `402` when the wallet is short) and the account balance, and have the owner decide before the agent pays again. A `202` means the payout was accepted, so follow it with `GET /get-payment-status` until `state` is `complete`.
+
+## Limit what a double payment can cost
+
+The account owner sets a [spend limit](/guides/managed-wallet-spend-limit) per payment (default \$1,000) and across any rolling 24 hours (default \$2,500). The agent can read both limits and cannot raise them. A repeated payment counts toward the 24-hour total, so a retry loop stops at that limit. Two payments under the limit still both go through, so the limit caps the loss and the checks above prevent it.
+
+## FAQ
+
+### What should my AI agent do when a payment request times out?
+
+Treat the result as unknown. For a `POST` with an `Idempotency-Key`, look for the original, then retry with the same key. For a card, gift card or payout, wait a minute or two and look up the order before paying again.
+
+### Can my AI agent reuse the same x402 payment signature?
+
+No. Each signed payment works once on Laso, and sending it again returns `409` with `code: "payment_already_used"`. Nothing is charged for the repeat. Check whether the first one bought something before signing another.
+
+### How do I stop two agents from buying the same thing?
+
+Have both agents insert a row with the same purchase ID into one shared database that has a unique constraint on the ID. The agent whose insert fails skips the purchase.
+
+### How do I know if my agent's payment actually went through?
+
+Read `txHash` in the `agentX402Pay` result, which is present whenever a payment settled. The wallet balance can trail a settled payment by up to a minute, so an unchanged balance does not mean the payment failed.
+
+### How long does an idempotency key last?
+
+24 hours on Laso. After that the same key runs as a new request, so keep the purchase row in your own database for longer than that.
+
+## Related
+
+- [Error handling and retries](/guides/error-handling)
+- [Pay an endpoint from the managed wallet](/guides/managed-wallet-payments)
+- [See everything an agent spent money on](/guides/how-do-i-see-everything-my-ai-agent-spent-money-on)
+- [Cap how much an agent can spend](https://laso.finance/guides/how-do-i-cap-how-much-my-ai-agent-can-spend)
+- API reference: [`agentX402Pay`](/api-reference/agent-wallet/pay-an-x402-endpoint-from-the-managed-wallet), [`GET /get-card-data`](/api-reference/get-a-cards-number-cvv-and-balance), [`GET /get-payment-status`](/api-reference/check-venmo-and-paypal-payout-status), [`POST /withdraw`](/api-reference/withdraw-from-account-balance)
