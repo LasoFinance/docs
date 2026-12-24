@@ -1,6 +1,6 @@
 # Laso Finance
 
-_Docs version `1cd12c79e86d`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `94e577f85639`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 > Laso Finance lets people and AI agents spend stablecoins in the real world: single-load and reloadable prepaid cards, gift cards, push-to-card, Venmo and PayPal payouts, and bank payments, all funded with USDC. Agents call a payment-gated x402 HTTP API at https://laso.finance or the same surface as MCP tools; humans use the web dashboard and the mobile app.
 
@@ -18,11 +18,16 @@ An agent working in one area can fetch that area's index instead of this whole f
 - [Agent Skill (SKILL.md)](https://laso.finance/SKILL.md): Setup, credential persistence, and the end-to-end call recipe for every product. Save it into your skills directory to keep Laso available across sessions.
 - [auth.md](https://laso.finance/auth.md): How an agent obtains credentials: discover, register, exchange, use, refresh, and hand off to a human.
 - [OpenAPI 3.1 contract](https://laso.finance/openapi.json): Every route, parameter, response, and price. The MCP tools are generated from it.
+- [API introduction](https://docs.laso.finance/api-reference/introduction): How the x402 paywall gates these routes, and which parts of the surface (the banking setup and the managed agent wallet) are Firebase callables instead.
 - [Version and deprecation policy](https://laso.finance/version): `GET /version` returns the API contract version, also sent on every response as `X-Laso-Api-Version`, plus what counts as an additive versus a breaking change and how a retiring route is signalled (`Deprecation`, then `Sunset`).
 - [Pricing](https://laso.finance/get-pricing): `GET /get-pricing` returns every paid product's fee rate, minimum fee, and amount limits, with no auth. Budget with it before you pay.
 - [Supported countries](https://laso.finance/get-supported-countries): `GET /get-supported-countries` returns where each product can be used or sent, as ISO 3166-1 alpha-2 codes, with no auth.
 - [Full reference (llms-full.txt)](https://laso.finance/llms-full.txt): Company, products, fees, compliance, the agent decision guide, and every endpoint in one document.
 - [Agent quick start](https://docs.laso.finance/guides/agent-quick-start): First working call in a few minutes.
+- [What is Laso](https://docs.laso.finance/guides/what-is-laso): The mental model behind the API: an agent wallet, a USDC balance on Base or Solana, and pay-per-call access to prepaid cards, gift cards, debit-card payouts, and US bank accounts.
+- [What your agent can do](https://docs.laso.finance/guides/what-your-agent-can-do): Every capability on one page, each entry linking to the guide that carries the full call sequence, parameters, and response shape.
+- [Developer quickstart (TypeScript)](https://docs.laso.finance/guides/quick-start): The first prepaid card order from TypeScript using the x402 v2 client `@x402/fetch`, paid in USDC on Base or Solana.
+- [Make a purchase](https://docs.laso.finance/guides/making-a-purchase): The closing step of the quickstart, spending an ordered card at an online checkout.
 - [MCP server](https://docs.laso.finance/guides/mcp-server): Add `https://laso.finance/mcp` (streamable HTTP) with no key: the client runs OAuth, and the human signs in and approves in the browser. Clients without OAuth send `Authorization: Bearer <lasoak_ API key or id_token>`. Paid tools settle from the managed agent wallet. Supports MCP events (`notification.created`) so clients get account notifications pushed to a callback. Discovery record: [server-card.json](https://laso.finance/.well-known/mcp/server-card.json).
 - [Docs MCP server](https://docs.laso.finance/mcp): A second, separate MCP server for the documentation, streamable HTTP, read-only, and no credential at all. `search_laso_finance_api` searches every guide and reference page; `query_docs_filesystem_laso_finance_api` reads a page in full. Use it to work out which call does the job before you hold a key. The server above is the one that spends.
 - [Read-only account plugin](https://docs.laso.finance/guides/account-plugin): Restricted OAuth account tools at /mcp/account. Reads balances, activity and stored card summaries; cannot authorize payments or move funds. Directory review pending.
@@ -80,6 +85,7 @@ An agent working in one area can fetch that area's index instead of this whole f
 - [Claude Code](https://docs.laso.finance/frameworks/claude-code): Install the skill and the MCP server.
 - [Locus wallet](https://docs.laso.finance/guides/locus-x402-setup): Pay Laso routes from an existing Locus, Sponge, or Ampersend agent wallet, no Laso key needed.
 - [n8n](https://docs.laso.finance/frameworks/n8n), [LangChain](https://docs.laso.finance/frameworks/langchain), [OpenAI Agents](https://docs.laso.finance/frameworks/openai-agents), [Palmyr](https://docs.laso.finance/frameworks/palmyr): Framework-specific setup.
+- [For wallet providers](https://docs.laso.finance/guides/wallet-providers): Offer every agent on a wallet platform prepaid cards, gift cards, debit-card payouts, and US bank accounts, with the user's own wallet as their Laso identity and no partner account to set up.
 - [WebMCP](https://docs.laso.finance/guides/webmcp): In-page tools laso.finance registers on `document.modelContext`, with the older `navigator.modelContext` alias as a fallback, for agents driving the signed-in user's browser.
 
 ## Machine-readable discovery
@@ -117,6 +123,7 @@ An agent working in one area can fetch that area's index instead of this whole f
 - [Roadmap](https://laso.finance/roadmap) and [Changelog](https://laso.finance/changelog): What is coming and what shipped.
 - [User agreement](https://laso.finance/user-agreement) and [Privacy](https://laso.finance/privacy): Terms and data practices.
 - [Agent terms](https://laso.finance/agent-terms.md): The agreement that covers agents. An agent acts for a principal (a person 18+ or a business entity). Every agent action is treated as the principal's own, and Laso is not liable if the agent misreads or fails to follow the principal's instructions. Ordering and using cards through the API is permitted, including for the principal's business purchases. An agent cannot be the account holder, and identity verification is completed by the principal personally.
+- How we use Laso ourselves: [Automated payroll](https://docs.laso.finance/how-we-use/automated-payroll) calculated and paid twice a month by a persistent agent, [agent readiness checks](https://docs.laso.finance/how-we-use/agent-readiness) that a scheduled agent audits and fixes, and a [self-funding PPC agent](https://docs.laso.finance/how-we-use/self-funding-ppc-agent) that buys ads from its own wallet and reloadable card.
 - [Bug bounty](https://laso.finance/security/bug-bounty): Paused indefinitely as of September 21, 2026. Automated and agentic security testing is not authorized.
 
 ## Optional
