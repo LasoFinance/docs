@@ -1,0 +1,117 @@
+---
+title: "Laso vs Privacy.com for AI agent payments (2026)"
+sidebarTitle: "Laso vs Privacy.com"
+description: "Privacy.com and Laso both give an AI agent a card number for online checkouts. Privacy.com cards draw on a US bank account or debit card and support merchant locks. Laso cards are bought with USDC over x402, one per purchase, with no subscription. Prices, limits, controls and who each one fits."
+---
+
+Use Privacy.com if you live in the US and want your AI agent's cards to draw on your bank account, with a lock to one merchant and a limit you can change or pause. Use Laso if the agent holds USDC and should buy its own prepaid card for each checkout, from \$5 to \$1,000 with no fee and no subscription. Both return a card number, expiry and CVV that an agent can type into an ordinary online store.
+
+_Written by the Laso team. Privacy.com facts come from its own public pages, linked below and checked on December 25, 2026. Laso prices come from `GET https://laso.finance/get-pricing` on the same date._
+
+## Side by side
+
+|                                   | Laso                                                                                                                                                                        | Privacy.com                                                                                                                                                                                         |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where the money comes from        | USDC on Base or Solana, paid when the card is ordered                                                                                                                       | A linked US checking account or debit card ([funding sources](https://developers.privacy.com/docs/funding-sources)). USDC-funded cards have an open waitlist ([homepage](https://www.privacy.com/)) |
+| Who can use it                    | Any wallet holding USDC can order a USA prepaid card, for purchases at US merchants                                                                                         | US citizens or legal residents, 18 or older, with a checking account at a US bank or credit union ([eligibility](https://www.privacy.com/virtual-card))                                             |
+| Cost for an agent to create cards | No subscription, and no fee on USA prepaid cards                                                                                                                            | API, CLI and MCP access need a paid plan ([MCP docs](https://developers.privacy.com/docs/mcp-server)), from \$5 per month for Plus ([pricing](https://www.privacy.com/pricing))                     |
+| Amount per card                   | \$5 to \$1,000, loaded up front                                                                                                                                             | A spend limit you set. New accounts start with a limit of \$1,000 per week and \$3,000 per calendar month, which Privacy.com can raise or lower ([card terms](https://www.privacy.com/card-terms))  |
+| New cards per month               | No monthly count published                                                                                                                                                  | 12 on Personal (free), 24 on Plus, 36 on Pro, 60 on Premium ([pricing](https://www.privacy.com/pricing))                                                                                            |
+| Lock to one merchant              | Not offered                                                                                                                                                                 | Yes. A merchant-locked card locks to the first merchant that charges it ([CLI docs](https://developers.privacy.com/docs/privacy-cli))                                                               |
+| Close after one purchase          | No. A USA prepaid card works until its balance is spent or it expires, 6 months after issue                                                                                 | Yes, with a single-use card ([CLI docs](https://developers.privacy.com/docs/privacy-cli))                                                                                                           |
+| Spending limits                   | The amount on each card, plus a per-payment limit (default \$1,000) and a rolling 24-hour limit (default \$2,500) on a [managed wallet](/guides/managed-wallet-spend-limit) | Per transaction, month, year or lifetime of the card. Cards can be paused or closed ([API reference](https://developers.privacy.com/reference/post_cards-1))                                        |
+| Stores outside the US             | A separate [international card](/guides/international-prepaid-card): \$100 to \$1,000, 3.8% fee, usually ready within 24 hours                                              | Same card. 3% fee (\$0.50 minimum) on Personal and Plus, no fee on Pro and Premium ([pricing](https://www.privacy.com/pricing))                                                                     |
+| How an agent connects             | x402 over HTTP, or the [MCP server](/guides/mcp-server) at `https://laso.finance/mcp`                                                                                       | REST API, CLI, or the MCP server at `https://mcp.privacy.com` ([MCP docs](https://developers.privacy.com/docs/mcp-server))                                                                          |
+| Other ways to pay                 | Gift cards, and payouts to Venmo, PayPal, debit cards and US bank accounts                                                                                                  | Cards only in the developer docs we checked                                                                                                                                                         |
+
+## Cost for ten purchases a month
+
+Take an agent that makes ten \$50 purchases a month at US stores, with a new card for each one:
+
+- **Laso:** \$500 in USDC for \$500 of cards, with no fee. Turning dollars into USDC may cost something at the exchange or on-ramp you use.
+- **Privacy.com:** \$500 from your bank account, plus \$5 for the Plus plan. Ten new cards fit inside the 24 that Plus allows each month, and US purchases carry no transaction fee.
+
+For purchases at stores outside the US, Privacy.com's published fee is lower than Laso's 3.8%.
+
+## When Privacy.com is the better pick
+
+- **Your money is in a US bank account.** The card charges your account when a purchase happens, so you do not need to buy USDC or load a card in advance.
+- **The agent pays the same service every month.** A merchant-locked card with a monthly limit suits a cloud bill or a software subscription. A Laso USA prepaid card has a fixed balance and does not suit merchants that bill later.
+- **You want to stop a card from being used anywhere else.** Merchant locks, single-use cards and a pause command are built in, and Laso's USA prepaid card has none of them.
+
+## When Laso is the better pick
+
+- **The agent already holds USDC.** It pays for the card from its own wallet with one x402 request, and no bank account is linked.
+- **You are outside the US, or have no US checking account.** The wallet is the only thing needed to order a USA prepaid card, which works at US merchants. Physical goods must ship to a US address.
+- **You want the loss capped by what is loaded.** A \$42.50 card can lose at most \$42.50, and nothing behind it can be charged.
+- **The agent also has to pay people.** The same USDC can go to a [Venmo account](/guides/how-do-i-send-usdc-to-someones-venmo), a PayPal account, a [debit card](/guides/push-to-card) or a [US bank account](/guides/send-bank-payment). Those payouts have their own fees, and some need a one-time identity verification.
+
+For repeat billing funded with USDC, Laso has a separate [reloadable card](/guides/reloadable-card). The owner completes identity verification and links the card issuer once before the agent can create one, and it is not available in every country or US state.
+
+## Example: the agent buys a card for one checkout
+
+This example pays from a [managed Laso wallet](/guides/managed-agent-wallet), so the agent holds no private key and the owner's spend limits apply. First check whether the card is known to work at the store. The search is free:
+
+```bash
+curl "https://laso.finance/search-merchants?q=bestbuy" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+Each entry in `merchants` has a `status` of `accepted`, `not_accepted` or `unknown`. If the store is not marked `not_accepted`, order a card for the exact checkout total, including tax and shipping:
+
+```bash
+curl -X POST https://laso.finance/agentX402Pay \
+  -H "Authorization: Bearer $LASO_ID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"data":{
+    "userId":"usr_...",
+    "route":"get-card",
+    "params":{"amount":42.50}
+  }}'
+```
+
+The order is in `result.body.card`. Take its `card_id` and poll every 2 to 3 seconds until `status` is `ready`, usually 7 to 10 seconds:
+
+```bash
+curl "https://laso.finance/get-card-data?card_id=$CARD_ID" \
+  -H "Authorization: Bearer $LASO_ID_TOKEN"
+```
+
+Then read `card_number`, `exp_month`, `exp_year` and `cvv` from `card_details` and enter them at checkout. An agent with its own wallet calls `GET https://laso.finance/get-card?amount=42.50` with any x402 client instead. See [Order a USA prepaid card](/guides/usa-prepaid-card) and the [API reference](/api-reference/order-a-usa-prepaid-card).
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="What is an alternative to Privacy.com for an AI agent that holds USDC?">
+    Laso sells USA prepaid cards for USDC on Base or Solana, from \$5 to \$1,000
+    with no fee. Privacy.com has a waitlist for cards funded with stablecoins.
+  </Accordion>
+  <Accordion title="Can I get my AI agent a virtual card without a US bank account?">
+    Yes. A Laso USA prepaid card is paid for from a wallet holding USDC, with no
+    bank account linked. It works at US merchants, and physical goods must ship
+    to a US address.
+  </Accordion>
+  <Accordion title="How do I lock my AI agent's card to one store?">
+    Use a Privacy.com merchant-locked card, which locks to the first merchant
+    that charges it. Laso has no merchant lock, so load a Laso card with only
+    the checkout total to limit what can be spent.
+  </Accordion>
+  <Accordion title="Does Privacy.com's free plan work with AI agents?">
+    Its API, CLI and MCP server need a paid plan, and Plus is \$5 per month. On
+    the free plan you can create a card yourself, set a limit and give the
+    number to the agent.
+  </Accordion>
+  <Accordion title="Which card should my AI agent use for a monthly subscription?">
+    A Privacy.com merchant-locked card with a monthly limit fits if you have a
+    US bank account. With USDC, use a Laso [reloadable
+    card](/guides/reloadable-card), since a prepaid card with a fixed balance
+    fails when the later charge arrives.
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- [Best ways to give an AI agent a virtual card](/guides/best-ways-to-give-an-ai-agent-a-virtual-card)
+- [Order a USA prepaid card](/guides/usa-prepaid-card)
+- [Spend limits for a managed wallet](/guides/managed-wallet-spend-limit)
+- [Laso vs Skyfire for AI agent payments](/guides/laso-vs-skyfire-for-ai-agent-payments)
