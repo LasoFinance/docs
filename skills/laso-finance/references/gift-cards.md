@@ -74,11 +74,11 @@ Order a gift card from the catalog. First browse available cards via `GET /searc
 
 **`amount` is in the product's currency, not USD.** Laso converts it to USD at the current exchange rate and adds the product fee (typically 4.8%, but it varies by product, and the 402 quote is exact); that total is the USDC price you pay. A 100 SAR card costs about \$28 USDC, not \$100. Check the `currency` field on the product in `GET /search-gift-cards` before choosing an amount, and read the price from the 402 response rather than assuming it equals `amount`.
 
-The \$5 minimum and \$9,000 maximum apply to the converted USD value, so a foreign-currency amount is accepted only when its USD equivalent falls in that range.
+The \$5 minimum and \$9,000 maximum apply to that USDC price, which is the converted USD value plus the product fee. The largest face value you can order is therefore \$9,000 divided by one plus the product's fee, about \$8,587 at the standard 4.8%. `GET /get-pricing` publishes that figure as the product's `max_amount`.
 
 Parameters:
 
-- `amount` (required): Gift card face value in the product's own currency (not USD). Must be worth at least \$5 and at most \$9,000 USD after conversion.
+- `amount` (required): Gift card face value in the product's own currency (not USD). Its converted USD value plus the product fee must come to at least \$5 and at most \$9,000.
 - `laso_server_id` (required): The product identifier from the catalog (`GET /search-gift-cards`).
 - `country` (optional): ISO 3166-1 alpha-2 country code. Defaults to "US". Determines the regional variant, and therefore the currency `amount` is denominated in.
 

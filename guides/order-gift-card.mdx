@@ -299,8 +299,9 @@ The same card read by `card_id`:
 
 | Property       | Value                                                                                                                      |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Minimum amount | \$5 USD after conversion (or brand-specific `min` from the catalog)                                                        |
-| Maximum amount | \$9,000 USD after conversion (or brand-specific `max` from the catalog)                                                    |
+| Minimum price  | \$5 USD, the converted face value plus the product fee (or brand-specific `min` from the catalog)                          |
+| Maximum price  | \$9,000 USD, the converted face value plus the product fee (or brand-specific `max` from the catalog)                      |
+| Maximum amount | About \$8,587 of face value at the standard 4.8% fee, published per product as `max_amount` by `GET /get-pricing`          |
 | Pricing        | Dynamic: the face value converted to USD, plus the product fee (typically 4.8%, varies by product; the 402 quote is exact) |
 | Increments     | Brand-specific — respect `increment` and `denominations` from the catalog                                                  |
 | Fulfillment    | Instant — redemption details are returned in the order response                                                            |
