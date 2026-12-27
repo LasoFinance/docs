@@ -1,22 +1,40 @@
 ---
 title: "How do I send USDC to someone's Venmo?"
 sidebarTitle: "Send USDC to Venmo"
-description: "Send USDC to a Venmo or PayPal account with Laso: pay in USDC on Solana or Base, and the recipient gets dollars in Venmo, usually within minutes. $5 to $1,000 per payment, 4.9% fee with a $1.50 minimum."
+description: "Venmo's crypto list does not include USDC, so convert it on the way. Pay Laso in USDC on Solana or Base and the recipient gets dollars in Venmo, usually within minutes. 4.9% fee with a $1.50 minimum."
 ---
 
 # How do I send USDC to someone's Venmo?
 
-Venmo accounts receive dollars, so the USDC has to be converted on the way. Laso does that in one step: you pay in USDC on Solana or Base, and Laso sends dollars to the recipient's Venmo account using their 10-digit US phone number. Each payment is \$5 to \$1,000, the fee is 4.9% with a \$1.50 minimum, and the payout usually lands within minutes.
+To send USDC to someone's Venmo, use a service that takes the USDC and pays them in dollars, because USDC is not one of the cryptocurrencies Venmo supports. Laso does this in one payment: you pay in USDC on Solana or Base, and the recipient gets dollars in their Venmo account, usually within minutes. You need their 10-digit US phone number and their name, and the fee is 4.9% with a \$1.50 minimum.
 
-You can do it by hand on the web at [laso.finance/venmo](https://laso.finance/venmo), or from code and AI agents with `GET /send-payment`. The same call sends to PayPal with `platform=paypal` and the recipient's PayPal email.
+You can send by hand at [laso.finance/venmo](https://laso.finance/venmo), or from code and AI agents with `GET /send-payment`. The limits per payment are:
+
+| Where you send from                            | Smallest payment | Largest payment |
+| ---------------------------------------------- | ---------------- | --------------- |
+| Web, at laso.finance/venmo                     | \$10             | \$9,532.33      |
+| API and AI agents, through `GET /send-payment` | \$10             | \$1,000         |
+
+PayPal works the same way, with the recipient's PayPal email in place of a phone number.
+
+<Warning>
+  Do not send USDC to a crypto address from the Venmo app. [Venmo's
+  cryptocurrency
+  FAQ](https://help.venmo.com/hc/en-us/articles/360063753053-Cryptocurrency-FAQ)
+  lists Bitcoin, Ethereum, Litecoin, Bitcoin Cash, Solana, Chainlink and PayPal
+  USD (PYUSD). [Venmo's crypto transfer
+  page](https://help.venmo.com/cs/articles/crypto-transfers-vhel232) says crypto
+  sent to a wrong address or over an unsupported network will be lost, and that
+  transfers cannot be reversed.
+</Warning>
 
 ## What it costs
 
-The fee is added on top, so the recipient gets the exact amount you send. These are the API prices from `GET https://laso.finance/get-pricing`. The web page shows the total before you confirm.
+The fee is added on top, so the recipient gets the exact amount you send. The rate and minimum are the same on the web and in the API, where `GET https://laso.finance/get-pricing` returns them.
 
 | Recipient gets | Fee    | You pay in USDC |
 | -------------- | ------ | --------------- |
-| \$5            | \$1.50 | 6.50            |
+| \$10           | \$1.50 | 11.50           |
 | \$25           | \$1.50 | 26.50           |
 | \$100          | \$4.90 | 104.90          |
 | \$1,000        | \$49   | 1,049           |
@@ -34,21 +52,35 @@ The page lists each payment and its status, and remembers people you have paid b
 
 ## Send it from code
 
-`GET /send-payment` is an [x402](/guides/how-x402-works) route: the request itself carries the USDC payment, so there is no API key to set up. The first call without a payment header returns `402` with the exact USDC price for that request.
+`GET /send-payment` is an [x402](/guides/how-x402-works) route: the request itself carries the USDC payment, so there is no API key to set up. Call it without a payment header first. That costs nothing, sends nothing, and returns `402` with the exact price:
 
 ```bash
-curl "https://laso.finance/send-payment?platform=venmo&amount=25&recipient_id=5551234567&recipient_first_name=Jane&recipient_last_name=Doe" \
+curl -s "https://laso.finance/send-payment?platform=venmo&amount=100&recipient_id=5551234567&recipient_first_name=Jane&recipient_last_name=Doe" \
+  | jq -r '.accepts[] | "\(.network) \((.amount | tonumber) / 1000000) USDC"'
+```
+
+```text
+eip155:8453 104.9 USDC
+solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp 104.9 USDC
+```
+
+`eip155:8453` is Base. Repeat the request with the payment header from your x402 client to send the money:
+
+```bash
+curl "https://laso.finance/send-payment?platform=venmo&amount=100&recipient_id=5551234567&recipient_first_name=Jane&recipient_last_name=Doe" \
   -H "X-Payment: <x402-payment-header>"
 ```
 
 | Parameter              | Value                                                                |
 | ---------------------- | -------------------------------------------------------------------- |
 | `platform`             | `venmo` (or `paypal`)                                                |
-| `amount`               | Dollars the recipient gets, from 5 to 1000                           |
+| `amount`               | Dollars the recipient gets, from 10 to 1000                          |
 | `recipient_id`         | Venmo: the recipient's 10-digit US phone number. PayPal: their email |
 | `recipient_first_name` | Recipient's first name, English letters A to Z only. Required        |
 | `recipient_last_name`  | Recipient's last name, English letters A to Z only. Required         |
 | `recipient_email`      | PayPal only, optional. Defaults to `recipient_id`. Ignored for Venmo |
+
+Send each name as one word with no spaces, accents or punctuation. The payment settles before the payout is checked, so if the route returns an error after you pay, the USDC is credited to your Laso balance. Fix the request and call again, or get the USDC back with `POST /withdraw`.
 
 A dispatched payout answers `202 Accepted` with a `payment_id` and a `status_url`. The 202 means the payout was accepted. To know it arrived, call the free `GET /get-payment-status` with the `id_token` from the response's `auth` object until `state` is `complete`:
 
@@ -94,17 +126,17 @@ Laso fits when the money starts as USDC in a wallet, or when an AI agent is the 
 
 ## FAQ
 
-### Can I send USDC directly to a Venmo account?
+### Can I send USDC to a Venmo crypto wallet address?
 
-Venmo accounts take dollars, so the USDC has to be converted first. Laso takes USDC on Solana or Base and pays the recipient in dollars on Venmo in one request.
+No. Venmo's supported list has PYUSD and six other coins, and USDC is not on it. Send dollars to the person's Venmo account by phone number instead, which Laso does from USDC in one payment.
+
+### Can I cash out my own USDC to my Venmo?
+
+Yes. Enter your own Venmo phone number and name as the recipient. The fee and limits are the same as paying someone else.
 
 ### How long does a USDC to Venmo payment take?
 
 Once dispatched, Venmo and PayPal payouts usually complete within minutes. A payout in `awaiting-funding` is usually sent by the next business day.
-
-### What do I need from the person I am paying?
-
-Their 10-digit US Venmo phone number and their first and last name. For PayPal, their PayPal email and their name.
 
 ### Can my AI agent pay someone on Venmo?
 
@@ -112,11 +144,12 @@ Yes. The agent calls `GET /send-payment` with its own x402 client, or `agentX402
 
 ### Can I send USDC to someone's PayPal the same way?
 
-Yes. Use `platform=paypal` and put the recipient's PayPal email in `recipient_id`. Amounts, fees and identity verification are the same as for Venmo.
+Yes. Use `platform=paypal` and put the recipient's PayPal email in `recipient_id`. Limits, fees and identity verification are the same as for Venmo.
 
 ## Related
 
 - [Send a payment via Venmo or PayPal](/guides/send-payment)
 - [API reference: send-payment](/api-reference/send-a-payment-via-venmo-or-paypal)
+- [Best ways to cash out USDC without an exchange](/guides/best-ways-to-cash-out-usdc-without-an-exchange)
 - [Send money to a debit card](/guides/push-to-card)
 - [Fund an AI agent with USDC](/guides/how-do-i-fund-my-ai-agent-with-usdc)
