@@ -13,9 +13,9 @@ Sending money out to a bank account is a paywalled route like any other (`GET /s
 
 <Steps>
   <Step title="Call a paywalled endpoint">
-    Make a request without a payment header. You'll receive a `402 Payment
-    Required` response containing payment details (price, recipient address,
-    network).
+    Include all required query parameters and omit the payment header. A valid
+    request for an available product returns `402 Payment Required` with the
+    price, recipient address and network.
   </Step>
   <Step title="Construct a payment header">
     Use the details from the 402 response to create an x402 payment header with
@@ -41,6 +41,8 @@ The `/auth` and `/get-card` endpoints return auth credentials (`id_token`, `refr
 When the `id_token` expires, use `POST /auth` with `grant_type: "refresh_token"` to get a new one (free).
 
 ## Endpoints
+
+Use `GET /discovery/resources` to browse paid routes for free. For a quote, send each required query parameter once, including a positive decimal `amount`. Laso never substitutes the minimum. Direct x402, MPP and referral (`/ref/...`) requests with missing or malformed inputs return [400](/guides/error-handling#400-bad-request) before a quote or settlement. A paused route may return `503` first. Free sign-in with `GET /auth` needs no amount.
 
 | Endpoint                             | Method | Payment                                                                  | Description                                                                                                                                                                                               |
 | ------------------------------------ | ------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -74,7 +76,7 @@ When the `id_token` expires, use `POST /auth` with `grant_type: "refresh_token"`
 | `/get-withdrawal-status`             | GET    | Free (Bearer token)                                                      | Get withdrawal statuses                                                                                                                                                                                   |
 | `/refresh-card-data`                 | POST   | Free (Bearer token)                                                      | Trigger a card data refresh. For U.S. cards re-scrapes issuer (`wait: true` returns the refreshed card); for international cards requests a balance update, automated when available.                     |
 | `/search-gift-cards`                 | GET    | Free (Bearer token)                                                      | Search and browse the gift card catalog                                                                                                                                                                   |
-| `/order-gift-card`                   | GET    | \$5-\$9,000 USDC (face value converted to USD + fee)                     | Order a gift card from the catalog. `amount` is in the product's own currency, not USD.                                                                                                                   |
+| `/order-gift-card`                   | GET    | \$5-\$9,000 USDC (face value converted to USD + fee)                     | Supply `laso_server_id` and `amount` in the gift card's own currency. `country` defaults to `US`.                                                                                                                   |
 | `/get-push-to-card`                  | GET    | Dynamic (USD/EUR/GBP face value + 4.8% fee, min 1.50)                    | Send money to a USD, EUR, or GBP debit card. Returns a URL to enter card details.                                                                                                                         |
 | `/send-payment`                      | GET    | Dynamic (\$5-\$1000 + 4.9% fee, min \$1.50)                              | Send a payment via Venmo or PayPal. Requires KYC on the calling wallet; otherwise returns a `kyc_url`. Payment is credited to account balance, so KYC-blocked sends are recoverable via `POST /withdraw`. |
 | `/get-payment-status`                | GET    | Free (Bearer token)                                                      | Check the state of Venmo and PayPal payouts. Pass `payment_id` for one, `recipient_id` for one recipient's history, or neither for every payout sent.                                                     |

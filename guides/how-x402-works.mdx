@@ -12,6 +12,10 @@ The protocol was created by Coinbase and is designed for both human users and AI
 
 ## The payment flow
 
+Browse routes for free with `GET /discovery/resources`. To get the price of a specific purchase, include its required query parameters. Every purchase needs an explicit positive decimal `amount`, with no default.
+
+Direct x402, MPP and referral (`/ref/...`) requests use the same input checks. Missing or malformed parameters return [400](/guides/error-handling#400-bad-request) before Laso quotes or settles a payment. A paused or unavailable product can return `503` first.
+
 <Steps>
   <Step title="Request a protected resource">
     Your agent sends a normal HTTP request to a paywalled endpoint (like `GET
@@ -47,7 +51,7 @@ If Laso cannot confirm the deposit in time, it returns `409 payment_unconfirmed`
 
 ## The 402 response
 
-When you hit a paywalled endpoint without paying, the challenge arrives in the `PAYMENT-REQUIRED` response header as base64-encoded JSON, and the same challenge is echoed as the JSON response body. It looks like this:
+When you send a valid purchase request without paying, the challenge arrives in the `PAYMENT-REQUIRED` response header as base64-encoded JSON, and the same challenge is echoed as the JSON response body. It looks like this:
 
 ```json
 {
@@ -86,7 +90,7 @@ When you hit a paywalled endpoint without paying, the challenge arrives in the `
 | `payTo`   | Wallet address that receives the payment                             |
 | `asset`   | USDC token contract address on that network                          |
 
-Requesting a route without paying returns this challenge and charges nothing, so an agent can read the price first. For the fee on each route, see [What x402 payments cost](/guides/how-much-does-it-cost-to-let-an-ai-agent-pay-with-x402).
+You can read the price from this challenge for free. For the fee on each route, see [What x402 payments cost](/guides/how-much-does-it-cost-to-let-an-ai-agent-pay-with-x402).
 
 ## Key concepts
 
@@ -134,7 +138,7 @@ Laso Finance accepts payments on **Base mainnet** (`eip155:8453`) and **Solana m
 
 ## Paying with MPP
 
-Every paid route also accepts the [Machine Payments Protocol](https://mpp.dev). You need a Base wallet holding USDC and the `mppx` client. Point it at your wallet and at Base USDC, then call the route like any other URL:
+Every direct purchase route also accepts the [Machine Payments Protocol](https://mpp.dev). You need a Base wallet holding USDC and the `mppx` client. Point it at your wallet and at Base USDC, then call the route like any other URL:
 
 ```typescript
 import { Mppx, evm } from "mppx/client";

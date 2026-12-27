@@ -74,22 +74,23 @@ Note that `GET /auth` also returns 402 when a `SIGN-IN-WITH-X` header is present
 
 ### 400 Bad Request
 
-Invalid or missing parameters.
+Laso checks the query before quoting or settling a direct x402, MPP or referral (`/ref/...`) purchase. A missing or malformed parameter returns `400`. Correct the query before requesting a new quote. A paused or unavailable route may return `503` first.
 
-```json
-{
-  "error": "Amount must be at least $5. Received: $2"
-}
-```
+Send each parameter once in the URL. Every purchase requires a finite, positive decimal `amount` within the route's limits. Use `25` or `25.50` without currency symbols, commas or exponents. Laso never defaults to the minimum amount.
 
-**Common causes:**
+| Route | Other requirements |
+| --- | --- |
+| `/get-card` | Use whole cents. Optional `format` is `json` or `html`, and `wait` is `true` or `false`. |
+| `/order-intl-card` | Use whole dollars. |
+| `/order-gift-card` | Supply a nonblank `laso_server_id` from the catalog. Use a two-letter `country` code if supplied. It defaults to `US`. |
+| `/get-push-to-card` | Optional `currency` is `USD` (default), `EUR` or `GBP`. |
+| `/fund-card-balance` | Only `amount` is required in the query. |
+| `/send-bank-payment` | Include a nonblank `destination_id`. Optional `rail` is `ach` (default) or `instant_payment`. |
+| `/send-payment` | Include `platform`, `recipient_id`, `recipient_first_name` and `recipient_last_name`. See [recipient formats](/guides/send-payment#sending-a-payment). |
 
-- Missing `amount` query parameter on `/get-card`
-- Amount below \$5 or above \$1,000
-- Missing `grant_type` or `refresh_token` in `POST /auth` request body
-- Invalid `format` parameter (must be `json` or `html`)
+An unknown gift card ID returns `404` before a quote. A valid query does not guarantee fulfillment. Laso may need the payer's identity to check account eligibility or a provider's response to confirm availability. If you already sent payment, check the order and your balance before paying again.
 
-**How to handle:** Check the error message and fix the request parameters.
+Use `GET /discovery/resources` to browse routes without requesting a quote. `GET /auth` uses its own signature challenge and requires no amount. A missing `grant_type` or `refresh_token` in the `POST /auth` body also returns `400`.
 
 ### 401 Unauthorized
 

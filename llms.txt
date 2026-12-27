@@ -1,6 +1,6 @@
 # Laso Finance
 
-_Docs version `ce5f8bc4eb40`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `6eba8209dfc1`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 > Laso Finance lets people and AI agents spend stablecoins in the real world: single-load and reloadable prepaid cards, gift cards, push-to-card, Venmo and PayPal payouts, and bank payments, all funded with USDC. Agents call a payment-gated x402 HTTP API at https://laso.finance or the same surface as MCP tools; humans use the web dashboard and the mobile app.
 
@@ -35,6 +35,8 @@ An agent working in one area can fetch that area's index instead of this whole f
 - [How x402 works](https://docs.laso.finance/guides/how-x402-works): The 402 challenge, the payment header, and settlement on Base and Solana.
 
 ## Spend
+
+- [Required purchase parameters](https://docs.laso.finance/guides/error-handling#400-bad-request). Direct x402, MPP and referral purchases require an explicit positive decimal `amount`. Missing or malformed inputs return `400` before a quote or settlement. A paused route may return `503` first. Browse routes for free with `GET /discovery/resources`.
 
 - [Payment confirmation and retries](https://docs.laso.finance/guides/error-handling#409-conflict-payment-confirmation): Laso confirms settlement and the matching account deposit before fulfilling x402, MPP and referral purchases. Referral deposits exclude commission. On `409 payment_unconfirmed` (no order placed) or `409 payment_already_used`, check your Laso balance and the original order before paying again. Contact support with the transaction ID if the outcome is unclear. On `409 card_order_unconfirmed`, do not pay again or assume funds are available during review. Contact support with `order_reference` or `transaction`.
 - [USA prepaid card](https://docs.laso.finance/guides/usa-prepaid-card): `GET /get-card` for the exact checkout total ($5 to $1,000 in whole cents, 0% fee), then poll `GET /get-card-data` for the number, CVV, and expiry. U.S. merchants only. For a one-time purchase; ad platforms, AI and inference providers, and subscriptions need the reloadable card.

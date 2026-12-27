@@ -92,7 +92,7 @@ Parameters:
 - `recipient_id` (required): For Venmo, recipient's 10-digit U.S. phone number. For PayPal, recipient's email. If your human names someone they have paid before rather than giving you the number, read [GET /payment-recipients](#get-payment-recipients--list-who-this-account-has-paid-before) first, match on the saved name, and pass that entry's `handle` here (not its `recipient_id`, which is the opaque saved-entry id).
 - `recipient_first_name`: English letters only. Required for both Venmo and PayPal.
 - `recipient_last_name`: English letters only. Required for both Venmo and PayPal.
-- `recipient_email`: PayPal only, and optional there: it defaults to `recipient_id` (the PayPal email). Venmo needs no email.
+- Optional `recipient_email` sets the PayPal payout address. It defaults to `recipient_id`. Venmo ignores it.
 
 ```bash
 # Venmo

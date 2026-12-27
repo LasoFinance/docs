@@ -45,7 +45,7 @@ If you order cards for many users, the [partner program](/guides/partner-program
   <Tab title="Catalog discovery">
     Best when your wallet already finds x402 services on its own, the way Sponge and Ampersend do.
 
-    `GET https://laso.finance/discovery/resources` is a free, unauthenticated x402 resource catalog in the Bazaar list shape (`x402Version`, `items`, `pagination`). Each item carries the route URL, its description, and the same `accepts` payment options its 402 challenge quotes. Filter with the standard `network`, `scheme`, `payTo`, `type`, `limit`, and `offset` query parameters:
+    `GET https://laso.finance/discovery/resources` is a free, unauthenticated x402 resource catalog in the Bazaar list shape (`x402Version`, `items`, `pagination`). Each item lists the route URL, description and `accepts` payment options. Catalog prices are indicative. For an exact quote, call the route with all required parameters. Filter with the standard `network`, `scheme`, `payTo`, `type`, `limit`, and `offset` query parameters:
 
     ```bash
     curl "https://laso.finance/discovery/resources?network=eip155:8453"
@@ -57,7 +57,7 @@ If you order cards for many users, the [partner program](/guides/partner-program
   <Tab title="Curated endpoint list">
     Best when your platform requires each paid endpoint to be registered, the way Locus does.
 
-    Register the routes from the table above as GET endpoints whose parameters go in the **query string**. Sending them as a JSON body fails with errors like `amount query parameter is required`. The parameters for each route are in the [API reference](/api-reference/introduction); the most used ones are:
+    Register the routes from the table above as GET endpoints whose parameters go in the **query string**. Every purchase needs an explicit `amount`. Missing or malformed query parameters return `400` before a quote or settlement. See the [API reference](/api-reference/introduction) for limits.
 
     | Route                   | Query parameters                                       |
     | ----------------------- | ------------------------------------------------------ |
@@ -65,7 +65,9 @@ If you order cards for many users, the [partner program](/guides/partner-program
     | `/order-gift-card`      | `amount`, `laso_server_id`, optional `country`         |
     | `/get-push-to-card`     | `amount`, optional `currency` (`USD`, `EUR`, `GBP`)    |
     | `/order-intl-card`      | `amount` (whole dollars)                               |
-    | `/send-payment`         | `amount`, `platform`, `recipient_id`                   |
+    | `/send-payment`         | `amount`, `platform`, `recipient_id`, `recipient_first_name`, `recipient_last_name`, optional `recipient_email` for PayPal |
+    | `/send-bank-payment`    | `amount`, `destination_id`, optional `rail` |
+    | `/fund-card-balance`    | `amount` |
 
     `GET /auth` is free and signature-based, so call it directly instead of registering it as a paid endpoint. The [Locus setup guide](/guides/locus-x402-setup) shows this path end to end.
 

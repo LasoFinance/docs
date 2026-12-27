@@ -10,7 +10,9 @@ For a Laso managed wallet instead, follow [the setup helper](https://laso.financ
 
 ## Paying with MPP
 
-Every paid route accepts the [Machine Payments Protocol](https://mpp.dev). You need a Base wallet holding USDC and the `mppx` client. Point it at your wallet and at Base USDC, then call the route like any other URL:
+Include the same query parameters as for x402, including `amount`. A missing or malformed parameter returns `400` before the payment challenge or settlement. Use `GET /discovery/resources` to list routes for free.
+
+Every direct purchase route accepts the [Machine Payments Protocol](https://mpp.dev). You need a Base wallet holding USDC and the `mppx` client. Point it at your wallet and at Base USDC, then call the route like any other URL:
 
 ```typescript
 import { Mppx, evm } from "mppx/client";

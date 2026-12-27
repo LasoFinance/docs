@@ -57,6 +57,8 @@ Verification is per-wallet and one-time: once a wallet is verified, future
 
 ## Sending a payment
 
+Supply `amount`, `platform`, `recipient_id`, `recipient_first_name` and `recipient_last_name`. Laso checks the query before issuing a quote or settling payment. An invalid query returns `400`. A paused platform can return `503`. Wallet verification and payout approval are separate checks.
+
 Venmo:
 
 ```bash
@@ -78,7 +80,7 @@ curl "https://laso.finance/send-payment?platform=paypal&amount=25&recipient_id=j
 | `recipient_id`         | Venmo: recipient's 10-digit U.S. phone number. PayPal: recipient's email address.                                      |
 | `recipient_first_name` | Recipient's first name (English letters A-Z and a-z only). Required for both Venmo and PayPal.                         |
 | `recipient_last_name`  | Recipient's last name (English letters A-Z and a-z only). Required for both Venmo and PayPal.                          |
-| `recipient_email`      | PayPal only. Recipient's email; defaults to `recipient_id`. Not used for Venmo.                                        |
+| `recipient_email`      | Optional. PayPal sends to this email if provided, otherwise to `recipient_id`. Venmo ignores it.                                        |
 
 ## Response (verified wallet)
 

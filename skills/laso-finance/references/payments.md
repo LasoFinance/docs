@@ -41,7 +41,7 @@ curl https://laso.finance/agentX402Pay \
 
 **Guardrails for external endpoints (recommended).** Because an external service authors its own 402 challenge, you can pin what you agreed to pay and Laso enforces it before settling. All are optional and apply only to `url` mode:
 
-- `maxAmountUsdc`: hard cap on this single payment, in whole USDC (e.g. `0.008`). Must be positive. It can only tighten the account's spend limit, never raise it, so setting it above your limit has no effect. **Pin the fee-inclusive total, not the amount you asked for.** Most priced routes add a fee on top of your `amount` and round it up to the cent, so the challenge costs more than the number you passed in. Deriving the pin from the pre-fee amount is the most common way to refuse your own payment by a cent. Take the price from the 402 challenge's `amount` field (atomic units, so divide by 1,000,000 for USDC) rather than recomputing it. Example: `/send-bank-payment?amount=22841.89` adds a 0.25% fee of \$57.11 and quotes \$22,899.00, so `maxAmountUsdc` must be at least `22899`, and `22898.99` is refused.
+- `maxAmountUsdc`: hard cap on this single payment, in whole USDC (e.g. `0.008`). Must be positive. It can only tighten the account's spend limit, never raise it, so setting it above your limit has no effect. **Pin the fee-inclusive total, not the amount you asked for.** Most priced routes add a fee on top of your `amount` and round it up to the cent, so the challenge costs more than the number you passed in. Deriving the pin from the pre-fee amount is the most common way to refuse your own payment by a cent. Take the price from the 402 challenge's `amount` field (atomic units, so divide by 1,000,000 for USDC) rather than recomputing it. Example: `/send-bank-payment?amount=22841.89&destination_id=DESTINATION_ID` adds a 0.25% fee of \$57.11 and quotes \$22,899.00, so `maxAmountUsdc` must be at least `22899`, and `22898.99` is refused.
 - `expectedAsset`: the token mint or contract address you expect (e.g. the official USDC mint).
 - `expectedNetwork`: the network id you expect (e.g. `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`, or `eip155:8453` for Base).
 - `expectedPayTo`: the receiver address you expect.
@@ -206,7 +206,9 @@ All three are free, and operate only on your own book — there is no user param
 
 ## How x402 works
 
-1. Call a paywalled endpoint without a payment header.
+Use `GET /discovery/resources` for free discovery. For direct x402, MPP and referral (`/ref/...`) purchases, send a positive decimal `amount` and every other required query parameter once. No minimum is substituted. Missing or malformed inputs return [400](https://docs.laso.finance/guides/error-handling#400-bad-request) before a quote or settlement. A paused route can return `503` first. Payer eligibility and supplier availability are checked separately.
+
+1. Call the purchase endpoint with the complete query and no payment header.
 2. Receive a `402 Payment Required` response. The payment details (price, recipient address, network) are base64-encoded JSON in the `PAYMENT-REQUIRED` response header and echoed as the JSON body.
 3. Construct an x402 **v2** payment envelope from those details and base64-encode it into a `PAYMENT-SIGNATURE` header.
 4. Replay the same request with the payment header attached. The facilitator verifies and settles the transfer. Laso waits for the matching account deposit before fulfilling your request. For referral purchases, the deposit excludes commission. Login requires no deposit.

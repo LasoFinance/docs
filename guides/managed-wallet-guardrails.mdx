@@ -39,7 +39,7 @@ This buys one Solana priority-fee sample from Utilia, pinned to its \$0.002 pric
 
 Most priced routes add a fee on top of the `amount` you request and round up to the cent. A cap derived from the pre-fee amount lands a cent or two under the real price and refuses your own payment.
 
-Take the price from the 402 challenge's `amount` field (atomic units; divide by 1,000,000 for USDC) rather than recomputing it. For example, `/send-bank-payment?amount=22841.89` adds a 0.25% fee of \$57.11 and quotes \$22,899.00, so `maxAmountUsdc` must be at least `22899`.
+Take the price from the 402 challenge's `amount` field (atomic units; divide by 1,000,000 for USDC) rather than recomputing it. For example, `/send-bank-payment?amount=22841.89&destination_id=DESTINATION_ID` adds a 0.25% fee of \$57.11 and quotes \$22,899.00, so `maxAmountUsdc` must be at least `22899`.
 
 <Note>
   The cap bounds one payment, not a sequence. There is no per-user velocity

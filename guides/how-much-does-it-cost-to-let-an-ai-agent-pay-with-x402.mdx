@@ -31,16 +31,18 @@ The total is `amount + max(amount × fee_rate, min_fee)`. These are live quotes 
 | Request                                      | Agent pays (USDC) |
 | -------------------------------------------- | ----------------- |
 | `/get-card?amount=50`                        | 50.00             |
-| `/send-bank-payment?amount=1000`             | 1,002.50          |
+| `/send-bank-payment?amount=1000&destination_id=DESTINATION_ID`             | 1,002.50          |
 | `/get-push-to-card?amount=100&currency=USD`  | 104.80            |
-| `/send-payment?platform=venmo&amount=25&...` | 26.50             |
+| `/send-payment?platform=venmo&amount=25&recipient_id=5551234567&recipient_first_name=Jane&recipient_last_name=Doe` | 26.50             |
 
 ## Read the price before paying
 
-Call any paid route without a payment header. It answers `402 Payment Required` and charges nothing. The JSON body lists one payment option per network, and each option's `amount` is the fee-inclusive total in USDC atomic units (divide by 1,000,000).
+Include every required query parameter and omit the payment header. A valid request returns a free `402 Payment Required` quote. Missing or malformed parameters return `400`. The JSON body lists one payment option per network, and each option's `amount` is the fee-inclusive total in USDC atomic units (divide by 1,000,000).
+
+Set `DESTINATION_ID` to an ID from `GET /bank-recipients`.
 
 ```bash
-curl -s "https://laso.finance/send-bank-payment?amount=1000" \
+curl -s "https://laso.finance/send-bank-payment?amount=1000&destination_id=${DESTINATION_ID}" \
   | jq '.accepts[] | {network, usdc: ((.amount | tonumber) / 1000000)}'
 ```
 

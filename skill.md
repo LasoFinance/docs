@@ -15,7 +15,7 @@ metadata:
 
 # Laso Finance
 
-_Docs version `ce5f8bc4eb40`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `6eba8209dfc1`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 Connect once, then load only the reference for the requested task. Setup does
 not require a purchase, a deposit, or reading the full API specification.
@@ -201,6 +201,11 @@ the tool schema or task reference does not answer the question.
   `errorReason: "unsupported_x402_version"`.
   `GET /get-pricing` (free, no auth) lists every product's fee and limits,
   and `GET /get-supported-countries` lists where each one works.
+- **Request a quote with a complete query.** Direct x402, MPP and referral
+  purchases require an explicit positive decimal `amount` and all other
+  required fields. Missing or malformed inputs return `400` before a quote
+  or settlement. A paused route may return `503` first. Browse routes with
+  `GET /discovery/resources`. Free `GET /auth` needs no amount.
 - **Send each payment once.** Laso confirms settlement and the matching account
   deposit before fulfilling an x402, MPP or referral purchase. Referral deposits
   exclude commission. Login requires no deposit.

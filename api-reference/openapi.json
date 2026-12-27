@@ -3,14 +3,14 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "ce5f8bc4eb40",
+    "x-docs-revision": "6eba8209dfc1",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
       "email": "agents+support@laso.finance"
     },
-    "x-guidance": "Laso Finance is a payment-gated (x402) API that lets an AI agent spend USDC on real-world financial products: prepaid cards (U.S. and international), gift cards, push-to-card transfers to USD/EUR/GBP debit cards, and Venmo/PayPal payouts.\n\nLaso fulfills paid actions only after settlement and a matching account deposit. If you get `409 payment_unconfirmed` or `409 payment_already_used`, check your account balance and order status before paying again.\n\nEvery paid route is an x402 v2 endpoint. Call it with no payment header to receive a 402 challenge listing the accepted networks, then replay with a signed USDC payment. Both Base (eip155:8453) and Solana (solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp) are accepted on every paid route; the caller picks either chain.\n\nIdentity: `GET /auth` is free and identity-only. Prove wallet ownership with a `SIGN-IN-WITH-X` (CAIP-122) header to receive a Firebase id_token, then send that token as a Bearer credential to the authenticated read routes (`get-card-data`, `get-account-balance`, `get-kyc-status`, etc.). Paid routes also return fresh auth credentials in their response, so a payment is never required just to obtain a token.\n\nRecommended flow: (1) `GET /auth` to establish identity, (2) call a paid route (e.g. `GET /get-card`) to purchase a product, paying USDC on Base or Solana, (3) poll the authenticated read routes with the returned Bearer token to fetch the resulting card/transfer details. Reloadable card setup: the account holder links the card issuer once. Check `GET /get-card-issuer-status`; if it is `not_started`, call `POST /start-card-issuer-link` so the card issuer sends the account holder a one-time code, have the HUMAN read it from their own inbox and enter it in your interface (never read their email yourself), then `POST /verify-card-issuer-link` with the code and `consent_accepted: true`. Linking requires Laso identity verification (`kyc_required` returns a `kyc_url` for the human). Next share that verification with the card issuer: `POST /share-card-issuer-identity` with `consent_accepted: true`, then send any `required_fields` from `GET /get-card-issuer-identity` to `POST /submit-card-issuer-identity`. Then fund with `GET /fund-card-balance` and create cards with `POST /create-reloadable-card`. Full machine-readable instructions live at https://laso.finance/SKILL.md.",
-    "description": "Payment-gated API for Laso Finance. All paywalled routes use the x402 protocol — the caller includes a USDC payment header on Base (eip155:8453) or Solana (solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp) and the server verifies payment before processing. Free routes require no payment header. The same 402 also carries an MPP (Machine Payments Protocol) challenge in WWW-Authenticate; an MPP client pays with USDC on Base by replaying with `Authorization: Payment ...`, and routes, prices, and responses are identical.\n\n## Getting started\n\nTo set up a wallet for making x402 payments, choose a provider:\n\n- **Locus** (default): https://paywithlocus.com/SKILL.md\n- **Sponge**: https://wallet.paysponge.com/skill.md — automatic x402 service discovery\n- **Ampersend**: https://www.ampersend.ai/getting-started.md — self-custody on Base or Solana with dual-approval spending limits. Laso Finance is a default skill, so no manual endpoint registration is needed.\n\n## How x402 works\n\n1. Call a paywalled endpoint without a payment header → receive a `402 Payment Required` response containing payment details (price, recipient address, network).\n2. Construct an x402 payment header using the details from the 402 response.\n3. Replay the request with the payment header. Before fulfilling an x402 or MPP request, Laso confirms settlement and the matching deposit in your account. For a referral order, the deposit excludes commission. Sign-in requires no deposit.\n\n## Authentication flow\n\n`GET /auth` is free: callers prove wallet ownership by sending a `SIGN-IN-WITH-X` header (CAIP-122 wallet signature). Paywalled routes (`/get-card`, `/order-gift-card`, `/get-push-to-card`, `/order-intl-card`) also return fresh auth credentials in their responses, so a payment is never required just to obtain a token.\n\nMost routes return auth credentials (`id_token`, `refresh_token`, `expires_in`). Use the `id_token` as a Bearer token to call authenticated Laso Finance endpoints like `/get-card-data`. When the `id_token` expires, use `POST /auth` with `grant_type: refresh_token` to get a new one.\n\n## Important notes\n\nThe `/get-card` USA prepaid card endpoint is U.S. only — issued in USD, usable at U.S.-based merchants only, and physical goods must ship to a U.S. address. For non-U.S. merchants or non-USD currencies, use `GET /order-intl-card` instead (international prepaid card, admin-fulfilled within 24 hours). Agents act for a principal (a person 18+ or a business entity) under the [Agent Terms](https://laso.finance/agent-terms.md): every action is treated as the principal's own, and cards may be used for the principal's personal or business purchases.\n\n## Rate limits\n\nEvery response carries the request budget so you can pace yourself without probing for a limit:\n\n| Header | Meaning |\n| --- | --- |\n| `RateLimit-Limit` | Requests permitted per window |\n| `RateLimit-Remaining` | Requests still available |\n| `RateLimit-Reset` | Seconds until the window rolls over |\n| `RateLimit-Policy` | The policy these numbers describe, as `limit;w=seconds` |\n\nThe same values are repeated as `X-RateLimit-*` for clients that only parse that spelling.\n\nMost routes advertise the service-wide ceiling. `POST /signup` enforces its own per-IP budget on top of it and overwrites these headers with its own numbers. `POST /refresh-card-data` is limited per card rather than per caller, so its headers keep the service-wide values and the per-card budget is reported only on rejection.\n\nEvery rejection is a `429` carrying `Retry-After` in seconds and a matching `retry_after_seconds` field in the body, computed from the limit that actually rejected the request. Wait that long and retry once. Do not retry in a tight loop.\n\n## API versioning\n\nEvery response carries the contract version in an `X-Laso-Api-Version` header, and `GET /version` returns the same value as `api_version` alongside the policy below in machine-readable form. It is distinct from `X-Laso-Docs-Version`, which tracks the prose and moves whenever the documentation changes.\n\n| Change | What happens to `api_version` |\n| --- | --- |\n| New route, new optional request field, new response field | Unchanged. Tolerate unknown response fields. |\n| Breaking change | Ships under a new `api_version`. |\n\nA route being retired is marked `deprecated` in this description and answers with a `Deprecation: true` response header, plus a `Link` header with `rel=\"successor-version\"` pointing at its replacement. Once a removal date is set it is published in a `Sunset` header (RFC 9745 / RFC 8594). There is no blanket notice period: the `Sunset` date on each deprecated route is the commitment.\n\nFor step-by-step instructions, read https://laso.finance/SKILL.md"
+    "x-guidance": "Laso Finance is a payment-gated (x402) API that lets an AI agent spend USDC on real-world financial products: prepaid cards (U.S. and international), gift cards, push-to-card transfers to USD/EUR/GBP debit cards, and Venmo/PayPal payouts.\n\nLaso fulfills paid actions only after settlement and a matching account deposit. If you get `409 payment_unconfirmed` or `409 payment_already_used`, check your account balance and order status before paying again.\n\nDirect x402, MPP and referral (`/ref/...`) purchases require a complete query, including a finite positive decimal `amount` with no default. Missing or malformed parameters return `400` before a quote or settlement. A paused route may return `503` first. Browse routes for free with `GET /discovery/resources`. `GET /auth` requires no amount.\n\nCall a direct purchase route with all required parameters and no payment header to receive a 402 challenge listing the accepted networks, then replay with a signed USDC payment. Both Base (eip155:8453) and Solana (solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp) are accepted on every paid route; the caller picks either chain.\n\nIdentity: `GET /auth` is free and identity-only. Prove wallet ownership with a `SIGN-IN-WITH-X` (CAIP-122) header to receive a Firebase id_token, then send that token as a Bearer credential to the authenticated read routes (`get-card-data`, `get-account-balance`, `get-kyc-status`, etc.). Paid routes also return fresh auth credentials in their response, so a payment is never required just to obtain a token.\n\nRecommended flow: (1) `GET /auth` to establish identity, (2) call a paid route (e.g. `GET /get-card`) to purchase a product, paying USDC on Base or Solana, (3) poll the authenticated read routes with the returned Bearer token to fetch the resulting card/transfer details. Reloadable card setup: the account holder links the card issuer once. Check `GET /get-card-issuer-status`; if it is `not_started`, call `POST /start-card-issuer-link` so the card issuer sends the account holder a one-time code, have the HUMAN read it from their own inbox and enter it in your interface (never read their email yourself), then `POST /verify-card-issuer-link` with the code and `consent_accepted: true`. Linking requires Laso identity verification (`kyc_required` returns a `kyc_url` for the human). Next share that verification with the card issuer: `POST /share-card-issuer-identity` with `consent_accepted: true`, then send any `required_fields` from `GET /get-card-issuer-identity` to `POST /submit-card-issuer-identity`. Then fund with `GET /fund-card-balance` and create cards with `POST /create-reloadable-card`. Full machine-readable instructions live at https://laso.finance/SKILL.md.",
+    "description": "Payment-gated API for Laso Finance. All paywalled routes use the x402 protocol — the caller includes a USDC payment header on Base (eip155:8453) or Solana (solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp) and the server verifies payment before processing. Free routes require no payment header. The same 402 also carries an MPP (Machine Payments Protocol) challenge in WWW-Authenticate; an MPP client pays with USDC on Base by replaying with `Authorization: Payment ...`, and routes, prices, and responses are identical.\n\n## Getting started\n\nTo set up a wallet for making x402 payments, choose a provider:\n\n- **Locus** (default): https://paywithlocus.com/SKILL.md\n- **Sponge**: https://wallet.paysponge.com/skill.md — automatic x402 service discovery\n- **Ampersend**: https://www.ampersend.ai/getting-started.md — self-custody on Base or Solana with dual-approval spending limits. Laso Finance is a default skill, so no manual endpoint registration is needed.\n\n## How x402 works\n\nDirect x402, MPP and referral (`/ref/...`) purchases require a complete query, including a finite positive decimal `amount` with no default. Missing or malformed parameters return `400` before a quote or settlement. A paused route may return `503` first. Browse routes for free with `GET /discovery/resources`. `GET /auth` requires no amount.\n\n1. Send a complete purchase request without a payment header to receive a `402 Payment Required` response containing payment details (price, recipient address, network).\n2. Construct an x402 payment header using the details from the 402 response.\n3. Replay the request with the payment header. Before fulfilling an x402 or MPP request, Laso confirms settlement and the matching deposit in your account. For a referral order, the deposit excludes commission. Sign-in requires no deposit.\n\n## Authentication flow\n\n`GET /auth` is free: callers prove wallet ownership by sending a `SIGN-IN-WITH-X` header (CAIP-122 wallet signature). Paywalled routes (`/get-card`, `/order-gift-card`, `/get-push-to-card`, `/order-intl-card`) also return fresh auth credentials in their responses, so a payment is never required just to obtain a token.\n\nMost routes return auth credentials (`id_token`, `refresh_token`, `expires_in`). Use the `id_token` as a Bearer token to call authenticated Laso Finance endpoints like `/get-card-data`. When the `id_token` expires, use `POST /auth` with `grant_type: refresh_token` to get a new one.\n\n## Important notes\n\nThe `/get-card` USA prepaid card endpoint is U.S. only — issued in USD, usable at U.S.-based merchants only, and physical goods must ship to a U.S. address. For non-U.S. merchants or non-USD currencies, use `GET /order-intl-card` instead (international prepaid card, admin-fulfilled within 24 hours). Agents act for a principal (a person 18+ or a business entity) under the [Agent Terms](https://laso.finance/agent-terms.md): every action is treated as the principal's own, and cards may be used for the principal's personal or business purchases.\n\n## Rate limits\n\nEvery response carries the request budget so you can pace yourself without probing for a limit:\n\n| Header | Meaning |\n| --- | --- |\n| `RateLimit-Limit` | Requests permitted per window |\n| `RateLimit-Remaining` | Requests still available |\n| `RateLimit-Reset` | Seconds until the window rolls over |\n| `RateLimit-Policy` | The policy these numbers describe, as `limit;w=seconds` |\n\nThe same values are repeated as `X-RateLimit-*` for clients that only parse that spelling.\n\nMost routes advertise the service-wide ceiling. `POST /signup` enforces its own per-IP budget on top of it and overwrites these headers with its own numbers. `POST /refresh-card-data` is limited per card rather than per caller, so its headers keep the service-wide values and the per-card budget is reported only on rejection.\n\nEvery rejection is a `429` carrying `Retry-After` in seconds and a matching `retry_after_seconds` field in the body, computed from the limit that actually rejected the request. Wait that long and retry once. Do not retry in a tight loop.\n\n## API versioning\n\nEvery response carries the contract version in an `X-Laso-Api-Version` header, and `GET /version` returns the same value as `api_version` alongside the policy below in machine-readable form. It is distinct from `X-Laso-Docs-Version`, which tracks the prose and moves whenever the documentation changes.\n\n| Change | What happens to `api_version` |\n| --- | --- |\n| New route, new optional request field, new response field | Unchanged. Tolerate unknown response fields. |\n| Breaking change | Ships under a new `api_version`. |\n\nA route being retired is marked `deprecated` in this description and answers with a `Deprecation: true` response header, plus a `Link` header with `rel=\"successor-version\"` pointing at its replacement. Once a removal date is set it is published in a `Sunset` header (RFC 9745 / RFC 8594). There is no blanket notice period: the `Sunset` date on each deprecated route is the commitment.\n\nFor step-by-step instructions, read https://laso.finance/SKILL.md"
   },
   "x-service-info": {
     "categories": ["payments", "commerce", "fintech"],
@@ -436,7 +436,7 @@
             }
           },
           "400": {
-            "description": "Missing or invalid amount. Use whole cents within the allowed range.",
+            "description": "Laso rejects invalid query parameters before quoting or settling a payment. Missing or invalid `amount`, `format` or `wait`. Use whole cents within the allowed range.",
             "content": {
               "application/json": {
                 "schema": {
@@ -494,10 +494,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "code",
-                    "error"
-                  ],
+                  "required": ["code", "error"],
                   "properties": {
                     "code": {
                       "type": "string",
@@ -5909,7 +5906,7 @@
             "required": true,
             "description": "On-card USD amount (min \\$100, max \\$1,000 regardless of the fee rate). Must be a whole dollar amount: the issuer only issues whole-dollar cards. The x402 payment is this amount plus a 3.8% fee.",
             "schema": {
-              "type": "number",
+              "type": "integer",
               "minimum": 100,
               "maximum": 1000
             }
@@ -5969,7 +5966,7 @@
             }
           },
           "400": {
-            "description": "Invalid amount",
+            "description": "Laso rejects invalid query parameters before quoting or settling a payment. Missing or invalid `amount`. Use whole dollars within the allowed range.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7462,7 +7459,7 @@
             }
           },
           "400": {
-            "description": "Invalid or missing amount, or no payer address",
+            "description": "Laso rejects invalid query parameters before quoting or settling a payment. Missing or invalid `amount` or unsupported `currency`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7621,7 +7618,8 @@
             "required": true,
             "description": "Recipient identifier. For Venmo: 10-digit U.S. phone number. For PayPal: email address.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -7630,7 +7628,8 @@
             "required": true,
             "description": "Recipient's first name (English letters A-Z and a-z only). Required for both Venmo and PayPal.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[A-Za-z]+$"
             }
           },
           {
@@ -7639,14 +7638,15 @@
             "required": true,
             "description": "Recipient's last name (English letters A-Z and a-z only). Required for both Venmo and PayPal.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[A-Za-z]+$"
             }
           },
           {
             "name": "recipient_email",
             "in": "query",
             "required": false,
-            "description": "PayPal only. Recipient's email address; defaults to recipient_id (the PayPal email). Ignored for Venmo.",
+            "description": "Optional PayPal payout address. If supplied, this email receives the payment. It defaults to `recipient_id`. Venmo ignores it.",
             "schema": {
               "type": "string",
               "format": "email"
@@ -7766,7 +7766,7 @@
             }
           },
           "400": {
-            "description": "Invalid or missing parameters, or no payer address.",
+            "description": "Laso rejects invalid query parameters before quoting or settling a payment. Missing or invalid `amount`, `platform`, `recipient_id`, `recipient_first_name`, `recipient_last_name` or optional PayPal email. Wallet verification is a separate step.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7790,6 +7790,14 @@
           },
           "409": {
             "$ref": "#/components/responses/PaymentConflict"
+          },
+          "503": {
+            "description": "The requested payment platform is paused. Laso has not requested payment.",
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
           }
         }
       }
@@ -7909,7 +7917,7 @@
             }
           },
           "400": {
-            "description": "No card issuer account is linked to this wallet, or the amount is out of range.",
+            "description": "Laso rejects invalid query parameters before quoting or settling a payment. Missing or invalid `amount`. A missing issuer account can also return 400 after the payer is identified. Check your Laso balance before paying again.",
             "headers": {
               "X-Laso-Api-Version": {
                 "$ref": "#/components/headers/X-Laso-Api-Version"
@@ -8892,7 +8900,8 @@
             "required": true,
             "description": "Bank destination to pay out to. Returned by `addBankingDestination`, and listed by `GET /bank-recipients`.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "\\S"
             }
           },
           {
@@ -8994,7 +9003,7 @@
             }
           },
           "400": {
-            "description": "Missing or out-of-range `amount`, a missing `destination_id`, or an unknown `rail`. Also returned with `code: \"instant_payment_unavailable\"` when `rail=instant_payment` was requested and the recipient's bank cannot receive instant payments; no bank payment is sent, and `message` lists your options, including resending with `rail=ach`.",
+            "description": "Laso rejects invalid query parameters before quoting or settling a payment. Missing or invalid `amount`, blank or missing `destination_id`, or unsupported `rail`. Separately, `instant_payment_unavailable` means the bank cannot receive an instant payment. Check the original payment and your balance before resending by ACH.",
             "headers": {
               "X-Laso-Api-Version": {
                 "$ref": "#/components/headers/X-Laso-Api-Version"
@@ -9366,7 +9375,10 @@
             "required": true,
             "description": "The product identifier from the gift card catalog (GET /search-gift-cards). Always copy it from a search result; an id that is not in the catalog returns 404 `unknown_laso_server_id`. Amazon is `amazon` for every country, selected with `country`.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^/\\s](?:[^/]*[^/\\s])?$"
             }
           },
           {
@@ -9376,6 +9388,7 @@
             "description": "ISO 3166-1 alpha-2 country code (defaults to \"US\")",
             "schema": {
               "type": "string",
+              "pattern": "^[a-zA-Z]{2}$",
               "default": "US"
             }
           }
@@ -9413,7 +9426,7 @@
             }
           },
           "400": {
-            "description": "Invalid or missing parameters",
+            "description": "Laso rejects invalid query parameters before quoting or settling a payment. Missing or invalid `amount` or `laso_server_id`, invalid `country` or unsupported denomination.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9507,6 +9520,14 @@
                 }
               }
             },
+            "headers": {
+              "X-Laso-Api-Version": {
+                "$ref": "#/components/headers/X-Laso-Api-Version"
+              }
+            }
+          },
+          "503": {
+            "description": "This gift card is unavailable. Laso has not requested payment.",
             "headers": {
               "X-Laso-Api-Version": {
                 "$ref": "#/components/headers/X-Laso-Api-Version"
@@ -13236,10 +13257,7 @@
           "application/json": {
             "schema": {
               "type": "object",
-              "required": [
-                "code",
-                "error"
-              ],
+              "required": ["code", "error"],
               "properties": {
                 "code": {
                   "type": "string",
@@ -13280,17 +13298,11 @@
           "application/json": {
             "schema": {
               "type": "object",
-              "required": [
-                "code",
-                "error"
-              ],
+              "required": ["code", "error"],
               "properties": {
                 "code": {
                   "type": "string",
-                  "enum": [
-                    "payment_unconfirmed",
-                    "payment_already_used"
-                  ]
+                  "enum": ["payment_unconfirmed", "payment_already_used"]
                 },
                 "error": {
                   "type": "string"

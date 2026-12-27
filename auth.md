@@ -1,6 +1,6 @@
 # auth.md
 
-_Docs version `ce5f8bc4eb40`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `6eba8209dfc1`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 **How an agent obtains Laso Finance credentials.** Read this before calling any authenticated Laso endpoint.
 
@@ -19,7 +19,7 @@ GET https://laso.finance/.well-known/oauth-authorization-server
 
 The first names the resource and points at the authorization server. The second carries the `agent_auth` block: `register_uri`, `identity_types_supported`, `credential_types_supported`, `claim_endpoint`, and the revocation and human-verification facts. Read the `agent_auth` block in full. It is the machine-readable form of everything below.
 
-**Unpaid and unauthenticated are different answers, and each carries its own signpost.** A paywalled route called without payment answers `402 Payment Required`, with a fresh challenge base64-encoded in the `PAYMENT-REQUIRED` response header rather than in `WWW-Authenticate`. On `GET /auth` specifically, a 402 means your wallet signature was missing or rejected, so sign the new challenge and retry. A route that needs an `id_token` and did not get a usable one answers `401 Unauthorized` with `WWW-Authenticate: Bearer resource_metadata="https://laso.finance/.well-known/oauth-protected-resource"`, naming the first document above, plus `error="invalid_token"` when the token was present but rejected. So: read the `PAYMENT-REQUIRED` header on a 402, and follow the `resource_metadata` URL on a 401.
+**Unpaid and unauthenticated are different answers, and each carries its own signpost.** A valid purchase request without payment answers `402 Payment Required`, with a fresh challenge base64-encoded in the `PAYMENT-REQUIRED` response header rather than in `WWW-Authenticate`. On `GET /auth` specifically, a 402 means your wallet signature was missing or rejected, so sign the new challenge and retry. A route that needs an `id_token` and did not get a usable one answers `401 Unauthorized` with `WWW-Authenticate: Bearer resource_metadata="https://laso.finance/.well-known/oauth-protected-resource"`, naming the first document above, plus `error="invalid_token"` when the token was present but rejected. So: read the `PAYMENT-REQUIRED` header on a 402, and follow the `resource_metadata` URL on a 401.
 
 **The MCP server runs standard OAuth.** `POST https://laso.finance/mcp` without a credential answers `401` with `WWW-Authenticate: Bearer resource_metadata="https://laso.finance/.well-known/oauth-protected-resource/mcp"`. An MCP client that follows it runs OAuth 2.1 with PKCE against the `authorization_endpoint`, `token_endpoint`, and `registration_endpoint` in the authorization-server document: the human signs in and approves in the browser, and the client receives a `lasoak_` API key as its access token. If you connect through an MCP client, let it do this; nothing below is needed.
 
@@ -206,6 +206,7 @@ If your human already verified with a partner that supports reusable verificatio
 | Status                      | Where            | What to do                                                                                                                                                        |
 | --------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `402`                       | `GET /auth`      | Signature missing, invalid, expired, or nonce reused. Sign the fresh challenge in the `PAYMENT-REQUIRED` header and retry. Never treat this as a payment failure. |
+| `400` for query parameters  | paid purchases   | Include a positive decimal `amount` and all required fields. Laso checks these before quoting or settling. Browse routes with `GET /discovery/resources`. |
 | `402` with `accepts`        | any paid route   | A payment challenge. Pay it and replay the request.                                                                                                               |
 | `402` with `success: false` | any paid route   | Settlement failed (usually insufficient funds). Nothing was charged; retry smaller.                                                                               |
 | `409` | paid actions | For `payment_unconfirmed` (no order placed) or `payment_already_used`, check your balance and order before paying again. Contact support if either is unclear. |
