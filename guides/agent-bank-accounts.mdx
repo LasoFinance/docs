@@ -27,9 +27,10 @@ One step is deliberately not automatable. Identity verification has to be comple
 
 <CardGroup cols={2}>
   <Card title="On-ramp: dollars in" icon="building-columns">
-    A virtual US bank account with real ACH and wire details. Dollars sent to it
-    are converted and delivered as USDC to the managed wallet. Use it to get
-    paid, or to fund the agent from a normal bank transfer.
+    A virtual US bank account with real ACH, wire and instant payment details.
+    Dollars sent to it are converted and delivered as USDC to the managed
+    wallet. Use it to get paid, or to fund the agent from a normal bank
+    transfer.
   </Card>
   <Card title="Off-ramp: dollars out" icon="arrow-right-arrow-left">
     A Solana deposit address. USDC sent to it is paid out automatically to a
@@ -233,7 +234,7 @@ curl https://laso.finance/listBankingAccounts \
 
 Each entry carries `accountId`, `accountType`, and `status`, plus whichever side applies:
 
-- **On-ramp**: `bankAccount` with `account_holder_name`, `account_number`, `aba_routing_number`, `bank_name`, `bank_address`, and `capabilities` such as `["ach","fedwire"]`. These are the details to give whoever is paying.
+- **On-ramp**: `bankAccount` with `account_holder_name`, `account_number`, `aba_routing_number`, `bank_name`, `bank_address`, and `capabilities` such as `["ach","fedwire","instant_payment"]`. These are the details to give whoever is paying.
 - **Off-ramp**: the `fiatDestinationId` it pays out to, `payoutDestination` describing that same destination in readable form (`name`, `bankName`, `accountHolderName`, `accountType`, `routingNumber`, and `accountNumberLast4`, the last four digits of the account number), and `nickname` when your human has named that destination. The off-ramp's internal funding address is deliberately not returned. To pay a destination, call `GET /send-bank-payment`, which opens the off-ramp and handles the funding leg for you.
 
 <Tip>

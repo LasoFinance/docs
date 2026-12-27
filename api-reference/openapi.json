@@ -3,7 +3,7 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "b2481dc83959",
+    "x-docs-revision": "56d01490f678",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
@@ -8810,7 +8810,7 @@
       "get": {
         "operationId": "sendBankPayment",
         "summary": "Send dollars to a bank account",
-        "description": "Pay USDC to send dollars to a bank account by ACH. The x402 USDC price is the requested amount plus a 0.25% transfer fee (with a \\$1.50 minimum fee). On-chain payment credits the calling wallet's Laso account balance via the standard deposit webhook; the callable then debits the gross amount and queues the transfer.\n\n**A bank destination is required first.** `destination_id` comes from the banking callables: create the banking profile with `createBankingProfile`, register who is being paid with `createBankingRecipient`, and attach their bank account with `addBankingDestination`, which returns the id. List what you already have at `GET /bank-recipients` (free). See the [bank accounts guide](/guides/agent-bank-accounts) for the full setup.\n\n**Identity verification is required** on the account that owns the banking profile, and only the human owner can complete it. `createBankingProfile` hands back a `kycUrl` when it is outstanding.\n\n**If the payout cannot be fulfilled** (no approved banking profile, a destination that is not yours, an amount out of range), fix the problem and retry. If the payment settled but the request was not fulfilled, check `GET /get-account-balance` before paying again. You can withdraw available funds with `POST /withdraw`.\n\n**Settlement:** ACH, normally 1-2 business days. Follow it with `listBankingTransactions` / `getBankingTransaction`.\n\n**Fee:** 0.25% with a \\$1.50 minimum (included in the USDC price).",
+        "description": "Pay USDC to send dollars to a bank account by ACH, or as an instant payment with `rail=instant_payment`. The x402 USDC price is the requested amount plus a 0.25% transfer fee (with a \\$1.50 minimum fee). On-chain payment credits the calling wallet's Laso account balance via the standard deposit webhook; the callable then debits the gross amount and queues the transfer.\n\n**A bank destination is required first.** `destination_id` comes from the banking callables: create the banking profile with `createBankingProfile`, register who is being paid with `createBankingRecipient`, and attach their bank account with `addBankingDestination`, which returns the id. List what you already have at `GET /bank-recipients` (free). See the [bank accounts guide](/guides/agent-bank-accounts) for the full setup.\n\n**Identity verification is required** on the account that owns the banking profile, and only the human owner can complete it. `createBankingProfile` hands back a `kycUrl` when it is outstanding.\n\n**If the payout cannot be fulfilled** (no approved banking profile, a destination that is not yours, an amount out of range), fix the problem and retry. If the payment settled but the request was not fulfilled, check `GET /get-account-balance` before paying again. You can withdraw available funds with `POST /withdraw`.\n\n**Settlement:** ACH (the default) normally takes 1-2 business days. `rail=instant_payment` settles in seconds at any hour, including weekends and holidays, over FedNow or RTP (the partner bank picks the network). Follow it with `listBankingTransactions` / `getBankingTransaction`.\n\n**If the bank cannot receive instant payments,** the call returns `code: \"instant_payment_unavailable\"` and no bank payment is sent. You choose what to do next: call again with `rail=ach`, pay the recipient another way such as `GET /send-payment`, or stop there. Your first payment is in your Laso account balance and a new call takes a new payment, so use `POST /withdraw` if you need those funds back in your wallet first.\n\n**Fee:** 0.25% with a \\$1.50 minimum (included in the USDC price).",
         "x-x402": [
           {
             "price": "dynamic",
@@ -8876,6 +8876,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "rail",
+            "in": "query",
+            "required": false,
+            "description": "How the payout settles. `ach` (default) normally takes 1-2 business days. `instant_payment` settles in seconds, 24/7, if the recipient's bank supports it. The fee is the same on both.",
+            "schema": {
+              "type": "string",
+              "enum": ["ach", "instant_payment"],
+              "default": "ach"
+            }
           }
         ],
         "responses": {
@@ -8922,6 +8933,11 @@
                         "destination_id": {
                           "type": "string"
                         },
+                        "rail": {
+                          "type": "string",
+                          "enum": ["ach", "instant_payment"],
+                          "description": "The rail the payout went out on."
+                        },
                         "state": {
                           "type": "string",
                           "example": "in-process"
@@ -8960,7 +8976,7 @@
             }
           },
           "400": {
-            "description": "Missing or out-of-range `amount`, or a missing `destination_id`.",
+            "description": "Missing or out-of-range `amount`, a missing `destination_id`, or an unknown `rail`. Also returned with `code: \"instant_payment_unavailable\"` when `rail=instant_payment` was requested and the recipient's bank cannot receive instant payments; no bank payment is sent, and `message` lists your options, including resending with `rail=ach`.",
             "headers": {
               "X-Laso-Api-Version": {
                 "$ref": "#/components/headers/X-Laso-Api-Version"
@@ -10437,7 +10453,7 @@
                         "items": {
                           "type": "string"
                         },
-                        "description": "On-ramp only. Bank rails to support. Defaults to ACH and wire."
+                        "description": "On-ramp only. Bank rails to support. Defaults to ACH, wire and instant payments (`ach`, `fedwire`, `instant_payment`)."
                       },
                       "rail": {
                         "type": "string",

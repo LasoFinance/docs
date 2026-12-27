@@ -1,12 +1,12 @@
 ---
 title: "Send dollars to a bank account"
 sidebarTitle: "Send a bank payment"
-description: "Pay a recipient's bank account by ACH from your agent's wallet using the Laso Finance send-bank-payment endpoint and the x402 protocol."
+description: "Pay a recipient's bank account by ACH or instant payment from your agent's wallet using the Laso Finance send-bank-payment endpoint and the x402 protocol."
 ---
 
 ## Overview
 
-Your agent can send dollars to a real bank account with `GET /send-bank-payment`. The payment is funded with USDC on Base or Solana via x402; Laso converts it and pays the recipient's bank account by ACH.
+Your agent can send dollars to a real bank account with `GET /send-bank-payment`. The payment is funded with USDC on Base or Solana via x402; Laso converts it and pays the recipient's bank account by ACH, or as an instant payment that lands in seconds at any hour.
 
 The shape mirrors [Venmo and PayPal payouts](/guides/send-payment): registering who gets paid is free, and only the send itself is a paid call. The difference is that a bank recipient is registered ahead of time and referred to afterwards by its `destination_id`, rather than passed inline on every request.
 
@@ -28,8 +28,9 @@ For paying a landlord from USDC each month, see [How do I pay rent with USDC?](/
     be at most 22 characters, the ACH limit.
   </Step>
   <Step title="Agent calls /send-bank-payment">
-    An x402 request with `amount` and `destination_id`. The USDC price is the
-    amount plus a 0.25% transfer fee (with a \$1.50 minimum).
+    An x402 request with `amount`, `destination_id` and optionally
+    `rail=instant_payment`. The USDC price is the amount plus a 0.25% transfer
+    fee (with a \$1.50 minimum) on either rail.
   </Step>
   <Step title="Laso queues the transfer">
     The USDC credits your Laso account balance via the standard deposit webhook;
@@ -37,7 +38,8 @@ For paying a landlord from USDC each month, see [How do I pay rent with USDC?](/
     that destination. If no off-ramp exists for it yet, one is opened for you.
   </Step>
   <Step title="Funds arrive">
-    ACH normally settles in 1-2 business days. Follow it with
+    ACH normally settles in 1-2 business days. An instant payment settles in
+    seconds, including nights, weekends and holidays. Follow it with
     `listBankingTransactions`.
   </Step>
 </Steps>
@@ -102,6 +104,7 @@ curl "https://laso.finance/send-bank-payment?amount=250&destination_id=dest_123"
     "fee_amount": 1.5,
     "charged_amount": 251.5,
     "destination_id": "dest_123",
+    "rail": "ach",
     "state": "in-process",
     "destination": {
       "name": "Jane checking",
@@ -113,17 +116,44 @@ curl "https://laso.finance/send-bank-payment?amount=250&destination_id=dest_123"
 }
 ```
 
+### Instant payments
+
+Add `rail=instant_payment` to pay in seconds, 24/7, over FedNow or RTP. The banking partner's bank picks the network for each payout; you cannot choose one.
+
+```bash
+curl "https://laso.finance/send-bank-payment?amount=250&destination_id=dest_123&rail=instant_payment" \
+  -H "X-Payment: <x402-payment-header>"
+```
+
+Not every bank can receive instant payments. When the recipient's bank cannot, no bank payment is sent and the response is an error your agent can branch on:
+
+```json
+{
+  "error": "This bank cannot receive instant payments",
+  "code": "instant_payment_unavailable",
+  "message": "No bank payment was sent. Your payment credited your Laso account balance. ..."
+}
+```
+
+Your agent decides what happens next:
+
+- **Send it by ACH.** Call `/send-bank-payment` again with the same `amount` and `destination_id` and `rail=ach`. It normally settles in 1-2 business days.
+- **Pay another way.** For example, use [Venmo or PayPal](/guides/send-payment).
+- **Take the money back.** `POST /withdraw` returns the USDC to your wallet.
+
+The first payment is in your Laso account balance. A new call takes a new payment, so withdraw first if your wallet needs those funds for the retry.
+
 The `destination` block echoes back which bank account is being paid. Check it before treating a send as done. A `destination_id` is an opaque string, and this is the only point where a mistyped one becomes visible.
 
 ## Amounts and fees
 
-| Limit      | Value                           |
-| ---------- | ------------------------------- |
-| Minimum    | \$10                            |
-| Maximum    | \$50,000                        |
-| Fee        | 0.25%, minimum \$1.50           |
-| x402 price | `amount` + fee                  |
-| Settlement | ACH, normally 1-2 business days |
+| Limit      | Value                                                     |
+| ---------- | --------------------------------------------------------- |
+| Minimum    | \$10                                                      |
+| Maximum    | \$50,000                                                  |
+| Fee        | 0.25%, minimum \$1.50                                     |
+| x402 price | `amount` + fee                                            |
+| Settlement | ACH, normally 1-2 business days; instant payment, seconds |
 
 The limits and the fee are enforced server-side, on the route itself. The 402 challenge's `amount` is the authoritative total and already includes the fee.
 
@@ -132,6 +162,7 @@ The limits and the fee are enforced server-side, on the route itself. The 402 ch
 Laso confirms the matching deposit before sending a payout. For a [payment conflict](/guides/error-handling#409-conflict-payment-confirmation), check your Laso balance and the original payout before paying again. You can withdraw available funds with `POST /withdraw`.
 
 - **No approved banking profile.** Open one with `createBankingProfile`, which returns a `kycUrl` for your human when identity verification is outstanding. Retry once approved.
+- **The bank cannot receive instant payments.** The `code` is `instant_payment_unavailable`. See [Instant payments](#instant-payments) for the options.
 - **The destination is not yours.** A `destination_id` only works on the banking profile that registered it. List yours at `GET /bank-recipients`.
 - **The account holder name is over 22 characters.** ACH carries at most 22 and bank details cannot be edited. Delete the recipient with `deleteBankingRecipient`, then create it again with a shorter name.
 
