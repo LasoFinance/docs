@@ -15,7 +15,7 @@ metadata:
 
 # Laso Finance
 
-_Docs version `8e6ce62d50ef`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `ce5f8bc4eb40`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 Connect once, then load only the reference for the requested task. Setup does
 not require a purchase, a deposit, or reading the full API specification.
@@ -212,7 +212,9 @@ the tool schema or task reference does not answer the question.
 - For `/get-card`, use whole cents (at most two decimal places).
   `409 card_charge_refused` means Laso sent no order to the provider.
   With `card_unavailable`, a `503` before payment costs nothing and a `422`
-  returns any debit to your Laso account balance.
+  returns any debit to your Laso account balance. Wait at least
+  `retry_after_seconds` from the body (the same number is in the `Retry-After`
+  header) before trying again.
 - For `/get-card`, `/order-gift-card` and `/get-push-to-card`, stop on
   `409 card_order_unconfirmed`. Do not pay again or assume funds are
   available during manual review. Contact support with `order_reference`
@@ -220,9 +222,10 @@ the tool schema or task reference does not answer the question.
 - When push-to-card transfers in a currency are paused, `/get-push-to-card`
   answers `503` with the same `code: "card_unavailable"` before asking for
   payment, so nothing is charged. Retrying that currency will not help until
-  it is restored; send one of the other supported currencies instead. The
-  `error` string names the currency pause, which is how to tell it from the
-  card case above.
+  it is restored; send one of the other supported currencies instead, or wait
+  at least `retry_after_seconds` before trying this one again. The `error`
+  string names the currency pause, which is how to tell it from the card case
+  above.
 - When a gift card cannot be supplied, `/order-gift-card` answers `503` with
   the same `code: "card_unavailable"` before asking for payment, so nothing is
   charged. Order a different gift card, or try that one again later.

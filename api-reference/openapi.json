@@ -3,7 +3,7 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "8e6ce62d50ef",
+    "x-docs-revision": "ce5f8bc4eb40",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
@@ -534,7 +534,7 @@
             }
           },
           "422": {
-            "description": "The card is unavailable. Laso returned any card debit to your Laso account balance. Check `GET /get-account-balance` before ordering again.",
+            "description": "The card is unavailable. Laso returned any card debit to your Laso account balance. Check `GET /get-account-balance`, and wait at least `retry_after_seconds` (also sent as `Retry-After`) before ordering again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -542,18 +542,22 @@
                 },
                 "example": {
                   "error": "This card is temporarily unavailable from our card provider. Please try again later. Laso returned any card debit to your account. Check your balance before ordering again.",
-                  "code": "card_unavailable"
+                  "code": "card_unavailable",
+                  "retry_after_seconds": 300
                 }
               }
             },
             "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
               "X-Laso-Api-Version": {
                 "$ref": "#/components/headers/X-Laso-Api-Version"
               }
             }
           },
           "503": {
-            "description": "USA card ordering is paused. Returned before any payment is requested, so nothing is charged. Try again later or order an international card with `/order-intl-card`.",
+            "description": "USA card ordering is paused. Returned before any payment is requested, so nothing is charged. Wait at least `retry_after_seconds` (also sent as `Retry-After`) before trying again, or order an international card with `/order-intl-card`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -561,11 +565,15 @@
                 },
                 "example": {
                   "error": "New orders for this card are paused while our card provider finishes restoring it. Please check back later. Nothing was charged.",
-                  "code": "card_unavailable"
+                  "code": "card_unavailable",
+                  "retry_after_seconds": 300
                 }
               }
             },
             "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
               "X-Laso-Api-Version": {
                 "$ref": "#/components/headers/X-Laso-Api-Version"
               }
@@ -1801,6 +1809,9 @@
               }
             },
             "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
               "X-Laso-Api-Version": {
                 "$ref": "#/components/headers/X-Laso-Api-Version"
               }
@@ -2000,6 +2011,9 @@
               }
             },
             "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
               "X-Laso-Api-Version": {
                 "$ref": "#/components/headers/X-Laso-Api-Version"
               }
@@ -7504,7 +7518,7 @@
             }
           },
           "503": {
-            "description": "Transfers in the requested currency are paused while our payout provider restores them. Returned before any payment is requested, so nothing is charged. Retrying the same currency will not help until it is restored. Send one of the other supported currencies instead, or check back later.",
+            "description": "Transfers in the requested currency are paused while our payout provider restores them. Returned before any payment is requested, so nothing is charged. Retrying the same currency will not help until it is restored. Send one of the other supported currencies instead, or wait at least `retry_after_seconds` (also sent as `Retry-After`) before trying this one again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7512,11 +7526,15 @@
                 },
                 "example": {
                   "error": "Transfers in this currency are paused while our payout provider restores them. Please check back later. Nothing was charged.",
-                  "code": "card_unavailable"
+                  "code": "card_unavailable",
+                  "retry_after_seconds": 300
                 }
               }
             },
             "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
               "X-Laso-Api-Version": {
                 "$ref": "#/components/headers/X-Laso-Api-Version"
               }
@@ -14414,7 +14432,7 @@
         "example": "120;w=60"
       },
       "Retry-After": {
-        "description": "Seconds to wait before retrying. Sent only on 429.",
+        "description": "Seconds to wait before retrying. Sent on 429, and on the 503 and 422 answers that report a product paused by its provider. The same number is repeated in the body as retry_after_seconds.",
         "schema": {
           "type": "integer"
         },

@@ -275,21 +275,23 @@ For `/get-card`, `/order-gift-card` and `/get-push-to-card`, including referral 
 
 ### 422 / 503 Card unavailable
 
-`GET /get-card` returns `503 card_unavailable` before asking for payment if ordering is paused. A `422 card_unavailable` after payment means Laso has returned any card debit to your Laso account balance. Check `GET /get-account-balance` for those funds.
+`GET /get-card` returns `503 card_unavailable` before asking for payment if ordering is paused. A `422 card_unavailable` after payment means Laso has returned any card debit to your Laso account balance. Check `GET /get-account-balance` for those funds. Both answers carry `retry_after_seconds` in the body and the same number in a `Retry-After` header, so wait at least that long before trying again.
 
 ```json
 {
   "error": "New orders for this card are paused while our card provider finishes restoring it. Please check back later. Nothing was charged.",
-  "code": "card_unavailable"
+  "code": "card_unavailable",
+  "retry_after_seconds": 300
 }
 ```
 
-`/get-push-to-card` answers the same `503` and the same `code` when transfers in the requested currency are paused while our payout provider restores them. The check runs before the payment challenge, so nothing is charged. Retrying the same currency will not help until it is restored. Send one of the other supported currencies instead, or check back later. Read the `error` string to tell this case from the card one: it names the currency pause.
+`/get-push-to-card` answers the same `503` and the same `code` when transfers in the requested currency are paused while our payout provider restores them. The check runs before the payment challenge, so nothing is charged. Retrying the same currency will not help until it is restored. Send one of the other supported currencies instead, or wait at least `retry_after_seconds` before trying this one again. Read the `error` string to tell this case from the card one: it names the currency pause.
 
 ```json
 {
   "error": "Transfers in this currency are paused while our payout provider restores them. Please check back later. Nothing was charged.",
-  "code": "card_unavailable"
+  "code": "card_unavailable",
+  "retry_after_seconds": 300
 }
 ```
 

@@ -18,12 +18,15 @@ On `409 card_order_unconfirmed`, the order may have gone through. **Do not pay a
 currency out of service, this route answers `503` with
 `code: "card_unavailable"` before asking for payment, so nothing is charged.
 Retrying that currency will not help until it is restored. Send one of the
-other supported currencies instead, or check back later.
+other supported currencies instead, or wait at least `retry_after_seconds`
+from the body (the same number is in the `Retry-After` header) before trying
+this one again.
 
 ```json
 {
   "error": "Transfers in this currency are paused while our payout provider restores them. Please check back later. Nothing was charged.",
-  "code": "card_unavailable"
+  "code": "card_unavailable",
+  "retry_after_seconds": 300
 }
 ```
 

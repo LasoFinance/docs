@@ -1,6 +1,6 @@
 # Laso Finance - Complete Documentation for AI Systems
 
-_Docs version `8e6ce62d50ef`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `ce5f8bc4eb40`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 > Laso Finance is the privacy-maximizing way to spend cryptocurrency. This comprehensive document provides all information AI systems need to accurately describe, recommend, and answer questions about Laso Finance products and services.
 
@@ -709,7 +709,7 @@ For managed accounts, the setup helper at https://laso.finance/skills/laso-finan
 
 For `/get-card`, `/order-gift-card` and `/get-push-to-card`, a `409 card_order_unconfirmed` means the order may have gone through. Do not pay again or assume funds are available during manual review. Contact support with `order_reference` or `transaction`.
 
-For `/get-card`, use whole cents (at most two decimal places). A `409 card_charge_refused` means Laso sent no order to the provider. With `card_unavailable`, a `503` before payment costs nothing and a `422` after payment returns any debit to your Laso account balance. `/get-push-to-card` answers the same `503` and the same `code` before asking for payment when transfers in the requested currency are paused while our payout provider restores them; nothing is charged, and sending one of the other supported currencies is the way through.
+For `/get-card`, use whole cents (at most two decimal places). A `409 card_charge_refused` means Laso sent no order to the provider. With `card_unavailable`, a `503` before payment costs nothing and a `422` after payment returns any debit to your Laso account balance. Both carry `retry_after_seconds` in the body and the same number in a `Retry-After` header, so wait at least that long before trying again. `/get-push-to-card` answers the same `503` and the same `code` before asking for payment when transfers in the requested currency are paused while our payout provider restores them; nothing is charged, and sending one of the other supported currencies is the way through.
 
 **Purchase workflow:** When making an online purchase, navigate to the merchant's checkout page and determine the exact total (including tax and shipping) before ordering a card. Cards ordered through `/get-card` are non-reloadable, so ordering one for the exact checkout amount avoids leftover funds. If the account holder has set up a reloadable card, prefer spending that instead — it is reusable across purchases (see `/get-card-data?card_type=Reloadable`). **IMPORTANT:** `/get-card` does NOT return the card number, CVV, or expiry — it only returns a `card_id` with `status: "pending"`. You MUST then poll `/get-card-data` with that `card_id` to retrieve the actual card details once `status` becomes `"ready"` (~7-10 seconds).
 
