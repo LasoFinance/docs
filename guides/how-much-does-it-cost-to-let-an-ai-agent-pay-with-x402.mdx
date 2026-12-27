@@ -73,7 +73,7 @@ Then pay with any x402 client, such as `@x402/fetch`, as shown in [How payments 
 
 - **Protocol:** [x402.org](https://www.x402.org/) describes x402 as free for the customer and the merchant.
 - **Gas:** the agent signs an authorization and never submits a transaction, so it needs no ETH or SOL.
-- **Failed requests:** a payment settles before the route runs. If the route then returns an error or fulfills nothing, such as a request stopped for identity verification, the payment is credited to the Laso account balance, where `POST /withdraw` returns it. A payment refused at verification or settlement is not charged.
+- **If a paid request fails**, [check the order and account balance](/guides/error-handling#409-conflict-payment-confirmation) before paying again. You can withdraw available funds with `POST /withdraw`. On `409 card_order_unconfirmed`, do not retry. Contact support with `order_reference` while Laso reviews the order.
 - **Reading data:** `GET /get-pricing`, `GET /get-payment-status`, the webhook routes and the managed wallet calls are free.
 
 ## Paying from a managed wallet
@@ -105,9 +105,9 @@ Every x402 service sets its own price, so the agent's cost is whatever that serv
     the payout routes. On a \$10,000 payment the fee is \$25.
   </Accordion>
   <Accordion title="Do I lose the payment if the request fails?">
-    No. An x402 payment settles only when the route succeeds, so an error
-    response charges nothing. A paid request that fulfills nothing credits the
-    Laso account balance instead.
+    Laso confirms the settled deposit before fulfillment. If the purchase
+    fails, check your Laso account balance and order status before paying
+    again. For a missing deposit, contact support with the transaction ID.
   </Accordion>
 </AccordionGroup>
 

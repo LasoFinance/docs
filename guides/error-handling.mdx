@@ -239,21 +239,43 @@ Both come from the `Idempotency-Key` header on POST routes.
 | 422    | `idempotency_key_reused`      | The key was already used for a different body or route. | Generate a new key for the new request.      |
 | 400    | `idempotency_key_invalid`     | The key is longer than 255 characters.                  | Use a shorter key, such as a UUID.           |
 
-### 409 Conflict (reused payment)
+### 409 Conflict (payment confirmation)
 
-Each signed payment can be sent to a paid route once. Sending the same signed payment again returns this, and nothing is charged for the repeat. Sign a new payment for each attempt, including a retry after a failed request.
+Laso waits briefly for the settled payment to appear as a matching deposit before fulfilling a paid request. This applies to x402, MPP and referral purchases. For referrals, the deposit is the amount Laso receives after commission. Signing in does not require a deposit.
+
+**`payment_unconfirmed`** means Laso could not confirm the deposit in time. This request placed no order. The transfer may still reach your account. Keep the `transaction` ID when present.
 
 ```json
 {
-  "error": "This signed payment was already used",
-  "code": "payment_already_used",
-  "message": "Each signed payment can be sent once. Nothing was charged for this request. Sign a new payment to try again."
+  "code": "payment_unconfirmed",
+  "error": "We could not confirm this payment in your Laso balance. Nothing was ordered.",
+  "hint": "Do not pay again. Check your account balance and contact support with the transaction ID if the deposit is missing."
 }
 ```
 
+**`payment_already_used`** means Laso has already accepted this payment for an earlier request. The repeat cannot place another order.
+
+```json
+{
+  "code": "payment_already_used",
+  "error": "This payment has already been used. Check the original order before paying again."
+}
+```
+
+For either code, **do not pay again** until you check `GET /get-account-balance` and the original order or payout status. If the deposit is missing or you cannot confirm the outcome, contact support@laso.finance with the transaction ID. For `agentX402Pay`, read `result.status` and `result.body.code`.
+
+A referral purchase can also return `504 payment_unconfirmed` while waiting for the on-chain receipt, or `409 payment_not_received` if the receipt does not match the quote. Follow the same checks before paying again.
+
+### 409 Conflict (card order)
+
+For `/get-card`, `/order-gift-card` and `/get-push-to-card`, including referral orders, check the response `code`.
+
+- On `/get-card`, `card_charge_refused` means Laso could not debit the account and sent no order to the provider. Read `error` and `hint`. Check your balance and existing cards before paying again.
+- `card_order_unconfirmed` means the provider may have accepted the order. **Do not pay again or assume the funds are available during manual review.** Contact support@laso.finance with `order_reference` or `transaction`.
+
 ### 422 / 503 Card unavailable
 
-USA cards are temporarily unavailable from our card provider. `/get-card` answers `503` before asking for payment while ordering is paused, or `422` if the provider refuses the order after you paid. A `422` leaves the payment in your Laso account balance, recoverable with `POST /withdraw`. Retrying will not help until USA cards are back. Order an international card with `/order-intl-card` instead.
+`GET /get-card` returns `503 card_unavailable` before asking for payment if ordering is paused. A `422 card_unavailable` after payment means Laso has returned any card debit to your Laso account balance. Check `GET /get-account-balance` for those funds.
 
 ```json
 {
@@ -315,7 +337,7 @@ Something went wrong on the server.
 }
 ```
 
-**How to handle:** Retry after a few seconds. If it persists, contact support@laso.finance with the request details.
+Retry a read after a few seconds. For a paid request, check the original order and your Laso balance before sending another payment. Contact support@laso.finance if the outcome is unclear.
 
 ## Error handling pattern
 

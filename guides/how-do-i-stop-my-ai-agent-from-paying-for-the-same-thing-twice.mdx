@@ -67,7 +67,7 @@ Wait a minute or two so the first request can finish, then look for the order.
 | Bank payment                       | `POST /listBankingTransactions`                                        | `amount`, `recipientAccountLast4`, `createdTimestamp`      |
 | Payment to someone else's x402 API | Activity list in the [dashboard](https://laso.finance/agent/dashboard) | URL, amount, on-chain signature                            |
 
-If the order is there, use it. If it is missing, read `balance` from `GET /get-account-balance`. When a payment settles and the order then fails, the USDC stays in the Laso account balance, and the agent can take it back with `POST /withdraw`.
+If the order is there, use it. If it is missing, read `balance` from `GET /get-account-balance` and contact support before paying again. On `409 card_order_unconfirmed`, the provider may have accepted the order. Do not retry or assume the funds are available. Give support the `order_reference` or `transaction` for manual review.
 
 Push to card has no order to look up, because the recipient finishes it in their browser. If that reply is lost, the agent should stop and ask the owner. A bank payment can also take a few minutes to appear in the list.
 

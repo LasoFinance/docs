@@ -12,6 +12,8 @@ Supported currencies:
 - `EUR` — Eurozone debit cards
 - `GBP` — U.K. debit cards
 
+On `409 card_order_unconfirmed`, the order may have gone through. **Do not pay again.** Laso holds the funds for manual review. Contact support with `order_reference` or `transaction`.
+
 **A currency can be paused.** While our payout provider has transfers in one
 currency out of service, this route answers `503` with
 `code: "card_unavailable"` before asking for payment, so nothing is charged.
@@ -74,7 +76,7 @@ Response:
 
 **Cost:** Dynamic. The x402 USDC price is the requested `amount` plus a 4.9% fee with a \$1.50 minimum fee.
 
-Send a payout to a Venmo or PayPal recipient. A settled payment is credited to the calling wallet's Laso account balance via the standard deposit webhook; the callable debits the gross amount and dispatches the payout. The payment settles before the route runs, so an error response leaves the USDC in your Laso account balance, recoverable with `POST /withdraw`.
+Send a payout to a Venmo or PayPal recipient. A settled payment is credited to the calling wallet's Laso account balance via the standard deposit webhook; the callable debits the gross amount and dispatches the payout. For a [payment conflict](payments.md#when-a-payment-returns-409), check your Laso balance and payout status before paying again.
 
 **Asynchronous.** A dispatched payout answers `202 Accepted`, not `200`: the payment is recorded and handed to the payout provider, which settles it afterwards. Poll the returned `status_url` with [GET /get-payment-status](#get-get-payment-status--check-venmo-and-paypal-payout-status) until `state` reaches a terminal value rather than treating the 202 as money received. `status_url` is also returned in the `Location` header.
 
@@ -186,7 +188,7 @@ Response for one payout (the list forms return the same objects under `payments`
 
 `amount_pre_fees` is what the recipient receives; `amount_with_fees` is what left the account balance. `state` is one of:
 
-- `queued`: waiting for the account balance to cover it.
+- `queued` means a web payout or an older request is waiting for the account balance to cover it. A new `GET /send-payment` request with insufficient funds fails without queuing a payout.
 - `awaiting-funding`: debited and accepted, but delayed on our side before it reaches Venmo or PayPal. Usually sent by the next business day. Nothing to do but wait, and do not send it again.
 - `in-process`: handed to Venmo or PayPal. Normally completes within minutes.
 - `complete`: the recipient has the money.
@@ -325,7 +327,7 @@ Response:
 }
 ```
 
-**If it fails**, fix what the error names (usually an unapproved banking profile, or a `destination_id` that is not yours) and retry. The payment settles before the route runs, so an error response leaves the USDC in your Laso account balance, recoverable with `POST /withdraw`.
+**If it fails**, check your banking profile and `destination_id`. For a [payment conflict](payments.md#when-a-payment-returns-409), check your Laso balance and payout status before paying again.
 
 **Next steps:** follow the transfer with `listBankingTransactions` / `getBankingTransaction`, passing the `payout_id` above as the `transactionId`. ACH normally settles in 1-2 business days.
 

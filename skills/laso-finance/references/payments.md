@@ -209,11 +209,21 @@ All three are free, and operate only on your own book — there is no user param
 1. Call a paywalled endpoint without a payment header.
 2. Receive a `402 Payment Required` response. The payment details (price, recipient address, network) are base64-encoded JSON in the `PAYMENT-REQUIRED` response header and echoed as the JSON body.
 3. Construct an x402 **v2** payment envelope from those details and base64-encode it into a `PAYMENT-SIGNATURE` header.
-4. Replay the same request with the payment header attached. The server verifies payment and processes your request.
+4. Replay the same request with the payment header attached. The facilitator verifies and settles the transfer. Laso waits for the matching account deposit before fulfilling your request. For referral purchases, the deposit excludes commission. Login requires no deposit.
 
 If you are using `@x402/fetch`, `@x402/axios`, or another x402 v2 client library, steps 2-4 are handled automatically. The same 402 also carries an MPP challenge in `WWW-Authenticate`, so an MPP client pays the same routes at the same prices; see [paying with MPP](wallet-native.md#paying-with-mpp).
 
 **The API is x402 v2 only.** A legacy v1 envelope (an `X-PAYMENT` header with top-level `scheme`/`network`) is rejected with a 402 whose body carries `errorReason: "unsupported_x402_version"`; nothing is verified or charged. Upgrade to a v2 client rather than retrying.
+
+### When a payment returns 409
+
+For x402, MPP and referral purchases, read `code` in the response body. With `agentX402Pay`, read `result.status` and `result.body.code`.
+
+- `payment_unconfirmed` means Laso could not confirm the deposit in time. This request placed no order. Read `error` and `hint`, and save `transaction` if present.
+- `payment_already_used` means an earlier request already used the payment.
+- `card_order_unconfirmed` means a card order or push-to-card transfer may have gone through. **Do not retry.** Contact support with `order_reference` or `transaction` for manual review.
+
+Do not pay again until you check `GET /get-account-balance` and the original order or payout status. If the deposit is missing or the outcome is unclear, contact support@laso.finance with the transaction ID.
 
 ### When a payment fails to settle
 

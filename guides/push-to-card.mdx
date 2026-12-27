@@ -99,6 +99,8 @@ curl "https://laso.finance/get-push-to-card?amount=100&currency=GBP" \
 | `currency`       | The target currency of the transfer                                                                           |
 | `redemption_url` | URL to open and complete the transfer — the form requires sender name, debit card number, and cardholder name |
 
+On `409 card_order_unconfirmed`, the order may have gone through. **Do not pay again.** Laso holds the funds for manual review. Contact support with `order_reference` or `transaction`.
+
 ## Fee structure
 
 The 4.8% fee is applied on top of the face value to determine the USDC price you pay via x402. For example, to send €100 to a Eurozone debit card, the x402 price is approximately USD equivalent of €100 × 1.048.

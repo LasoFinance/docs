@@ -1,6 +1,6 @@
 # auth.md
 
-_Docs version `504d0f446886`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `b2481dc83959`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 **How an agent obtains Laso Finance credentials.** Read this before calling any authenticated Laso endpoint.
 
@@ -208,11 +208,13 @@ If your human already verified with a partner that supports reusable verificatio
 | `402`                       | `GET /auth`      | Signature missing, invalid, expired, or nonce reused. Sign the fresh challenge in the `PAYMENT-REQUIRED` header and retry. Never treat this as a payment failure. |
 | `402` with `accepts`        | any paid route   | A payment challenge. Pay it and replay the request.                                                                                                               |
 | `402` with `success: false` | any paid route   | Settlement failed (usually insufficient funds). Nothing was charged; retry smaller.                                                                               |
+| `409` | paid actions | For `payment_unconfirmed` (no order placed) or `payment_already_used`, check your balance and order before paying again. Contact support if either is unclear. |
+| `409` | card orders | On `card_order_unconfirmed`, do not pay again or assume funds are available during review. Contact support with `order_reference` or `transaction`. |
 | `401`                       | `agentAuth`      | The `lasoak_` key is wrong, revoked, or malformed. Ask your human for a new one.                                                                                  |
 | `401`                       | any Bearer route | `id_token` expired or invalid. Refresh at [Step 6](#step-6--refresh); if that fails, re-register at [Step 3](#step-3--register).                                  |
 | `403`                       | any Bearer route | The account is not permitted to do this yet. Check `GET /get-kyc-status`.                                                                                         |
 | `429`                       | any              | Back off and retry.                                                                                                                                               |
-| `5xx`                       | any              | Exponential backoff, retry the same request.                                                                                                                      |
+| `5xx` | any | Retry reads with exponential backoff. For paid requests, check the original order and Laso balance first. |
 
 Do not retry a 4xx with the same payload; act on the table above.
 

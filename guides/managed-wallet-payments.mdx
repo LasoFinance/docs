@@ -104,6 +104,8 @@ Branch on `body.errorReason`. `settlement_failed` is reserved for a payment that
 
 An inner 402 almost always means the wallet could not cover the total. Laso fees are charged **on top of** the amount you request, so a wallet holding exactly \$2,000 cannot send a \$2,000 bank payment (it costs \$2,005.00). Nothing is charged for a failed payment, so retrying with a smaller amount is safe.
 
+For Laso orders, check `result.status` for `409` and read `result.body.code`. With `payment_unconfirmed`, Laso could not confirm the matching deposit and placed no order. With `payment_already_used`, check the original order. [Check your balance and the outcome](/guides/error-handling#409-conflict-payment-confirmation) before paying again. On [`409 card_order_unconfirmed`](/guides/error-handling#409-conflict-card-order), do not pay again. Contact support with `order_reference` for manual review.
+
 ## Move funds out
 
 `agentWalletTransfer` sends USDC from the managed wallet to any Solana address, or to any USDC address on Base. It draws on the whole balance: if the Solana side is short, the difference is pulled back from Base first, which usually adds about 15 seconds.

@@ -114,9 +114,9 @@ Laso fits when the agent pays from its own wallet per request, with no account t
     There is no polling step.
   </Accordion>
   <Accordion title="What happens if the order fails after the agent pays?">
-    The payment settles before the order is placed, so a request that returns an
-    error leaves the USDC in the Laso account balance. The agent can retry, or
-    return the funds with `POST /withdraw`.
+    Check the original order and Laso account balance before paying again.
+    On `409 card_order_unconfirmed`, Laso holds the funds for manual review.
+    Do not retry. Contact support with `order_reference` or `transaction`.
   </Accordion>
   <Accordion title="Can an AI agent buy gift cards in other countries or currencies?">
     Yes. Filter the catalog with `country` and `currency`, and pass `amount` in

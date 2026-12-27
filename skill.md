@@ -15,7 +15,7 @@ metadata:
 
 # Laso Finance
 
-_Docs version `504d0f446886`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `b2481dc83959`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 Connect once, then load only the reference for the requested task. Setup does
 not require a purchase, a deposit, or reading the full API specification.
@@ -201,14 +201,22 @@ the tool schema or task reference does not answer the question.
   `errorReason: "unsupported_x402_version"`.
   `GET /get-pricing` (free, no auth) lists every product's fee and limits,
   and `GET /get-supported-countries` lists where each one works.
-- Send each signed payment once. Sending one again returns `409` with
-  `code: "payment_already_used"` and charges nothing, so sign a new payment for
-  each attempt, including a retry after a failed request.
-- When USA cards are unavailable from the card provider, `/get-card` answers
-  `503` (before asking for payment) or `422` (after) with
-  `code: "card_unavailable"`, and nothing is charged. Retrying will not help
-  until they are back; order an international card with `/order-intl-card`
-  instead if that works for your human.
+- **Send each payment once.** Laso confirms settlement and the matching account
+  deposit before fulfilling an x402, MPP or referral purchase. Referral deposits
+  exclude commission. Login requires no deposit.
+- **Stop on a payment conflict.** `409 payment_unconfirmed` means Laso could
+  not confirm the deposit in time and placed no order. `409 payment_already_used`
+  refers to an earlier request. Check `GET /get-account-balance` and the original
+  order before paying again. If either is unclear, contact support with the
+  `transaction` ID when available.
+- For `/get-card`, use whole cents (at most two decimal places).
+  `409 card_charge_refused` means Laso sent no order to the provider.
+  With `card_unavailable`, a `503` before payment costs nothing and a `422`
+  returns any debit to your Laso account balance.
+- For `/get-card`, `/order-gift-card` and `/get-push-to-card`, stop on
+  `409 card_order_unconfirmed`. Do not pay again or assume funds are
+  available during manual review. Contact support with `order_reference`
+  or `transaction`.
 - When push-to-card transfers in a currency are paused, `/get-push-to-card`
   answers `503` with the same `code: "card_unavailable"` before asking for
   payment, so nothing is charged. Retrying that currency will not help until

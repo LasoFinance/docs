@@ -6,7 +6,7 @@ description: "Order a non-reloadable USA prepaid card over x402, check merchant 
 
 Laso Finance lets an AI agent order a non-reloadable U.S. prepaid card for the exact checkout amount with USDC on Base or Solana through x402. An agent with a compatible self-custody wallet constructs and sends the x402 payment header. `GET /get-card` returns a `card_id` with status `pending`; poll `GET /get-card-data` until status becomes `ready`, then retrieve the card details programmatically. An agent without a compatible wallet can use a [Laso-managed wallet](/guides/managed-agent-wallet) instead.
 
-Cards are **non-reloadable**, so order for the exact checkout total when you know it. There is no fee: the amount you pay is the amount on the card. Nothing is stranded if you do not know the total: leftover balance stays spendable at another U.S. merchant until the card expires.
+Cards are **non-reloadable**, so order for the exact checkout total when you know it. Enter the USD amount in whole cents, for example `amount=52.34`. Laso rejects fractions of a cent with `400`. There is no fee. You can spend leftover funds at another U.S. merchant until the card expires.
 
 ## Tell your agent
 
@@ -126,13 +126,16 @@ The full set of states a card moves through, and the response shape at each one,
 
 ## What ordering a card checks
 
-A card order clears three checks and no others. Each is a distinct response you can handle:
+Use the response code to see which check stopped the order.
 
 | Check                 | When it runs                              | Response on failure                                                                                             |
 | --------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Amount is in range    | Before payment, at the paywall            | `400` with the accepted range (\$5 to \$1,000 for `/get-card`, \$100 to \$1,000 on-card for `/order-intl-card`) |
-| x402 payment settles  | At the paywall                            | `402 Payment Required` with the payment details to replay against                                               |
+| Payment settles       | At the paywall                            | `402` with the challenge or the reason payment failed |
+| Deposit matches and is unused | After settlement, before ordering | [`409 payment_unconfirmed` or `payment_already_used`](/guides/error-handling#409-conflict-payment-confirmation). Check your balance and order before paying again. |
 | Account is not frozen | After payment, before the order is placed | `403` with `error: "Account is frozen"` and a `frozen_message` describing what to do                            |
+
+On `409 card_charge_refused`, Laso sent no order to the provider. Check your balance and cards. On `409 card_order_unconfirmed`, the provider may have issued a card. **Do not pay again or assume funds are available during review.** Check `GET /get-card-data` and contact support with `order_reference` or `transaction`. A `422 card_unavailable` returns any debit to your Laso account balance.
 
 Neither `/get-card` nor `/order-intl-card` reads an identity-verification status, so there is no verification step to complete before ordering and no `kyc_required` field on either response. Verification is required per feature rather than per account: `GET /get-kyc-status` reports a wallet's current state and `GET /get-kyc-link` starts verification, and both exist for the endpoints that do gate on it. Calling either one changes nothing about a card order.
 

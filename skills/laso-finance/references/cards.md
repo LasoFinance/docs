@@ -22,13 +22,15 @@ The non-reloadable cards hold a fixed balance and cannot be topped up, so a merc
 
 Parameters:
 
-- `amount` (required): USD amount to load on the card. Min $5, max $1000.
+- `amount` (required) must be between \$5 and \$1,000 in whole cents, for example `52.34`.
 - `format` (optional): `json` (default) or `html`. Use `json` for programmatic access, `html` for browser redirect.
 - `wait` (optional): `true` to hold the request open (up to about 40 seconds) until the card details are ready and return them in `card`. Applies with `format=json`.
 
 ```bash
 curl "https://laso.finance/get-card?amount=50"
 ```
+
+On `409 card_charge_refused`, Laso sent no order to the provider. Check your balance and cards. On `409 card_order_unconfirmed`, the provider may have issued a card. **Do not pay again or assume funds are available during review.** Check `GET /get-card-data` and contact support with `order_reference` or `transaction`. A `422 card_unavailable` returns any debit to your Laso account balance.
 
 Response:
 
@@ -674,7 +676,7 @@ curl "https://laso.finance/fund-card-balance?amount=50" \
 }
 ```
 
-The response confirms your payment; delivery to the card balance starts the moment it settles and usually lands in under a minute. A payment made on Base is already on the issuer's chain, so it is forwarded without a bridge. Before creating a card, watch the top-up itself: `GET /list-card-transactions` lists it under `top_ups` by `top_up_id`, with `status` moving `paid` → `bridging` → `delivered` → `credited` and the transaction hash behind each leg. Or poll `GET /get-card-deposit-address` until `balance` reflects the deposit.
+The response confirms your payment; delivery to the card balance starts after Laso confirms the matching deposit and usually lands in under a minute. A payment made on Base is already on the issuer's chain, so it is forwarded without a bridge. Before creating a card, watch the top-up itself: `GET /list-card-transactions` lists it under `top_ups` by `top_up_id`, with `status` moving `paid` → `bridging` → `delivered` → `credited` and the transaction hash behind each leg. Or poll `GET /get-card-deposit-address` until `balance` reflects the deposit.
 
 Requires a linked card issuer account. If none is linked, the route answers `400` with the dashboard URL the account holder uses to set one up.
 

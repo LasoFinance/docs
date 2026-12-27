@@ -119,6 +119,8 @@ Redemption details vary by brand. Some cards return a `redemption_url`, others a
 
 `amount` and `currency` echo the face value in the product's own currency, so a Saudi card returns `"amount": 100, "currency": "SAR"` even though the USDC you paid was about \$28.
 
+On `409 card_order_unconfirmed`, the order may have gone through. **Do not pay again.** Laso holds the funds for manual review. Contact support with `order_reference` or `transaction`.
+
 **Unknown `laso_server_id` (404):** an id that is not in the catalog returns HTTP 404 with `code: "unknown_laso_server_id"`. The check runs before a payment is quoted, so you get this in place of the 402 challenge and nothing is charged. It is terminal, so do not retry the same id. Call `GET /search-gift-cards` and copy the `laso_server_id` from a result. Ids are never country-suffixed: Amazon is `amazon` everywhere, and the regional variant is chosen with `country`.
 
 ```json

@@ -22,16 +22,19 @@ Sending money out to a bank account is a paywalled route like any other (`GET /s
     a Base or Solana USDC transaction.
   </Step>
   <Step title="Replay the request">
-    Send the same request with the payment header attached. The server verifies
-    the payment and processes your request.
+    Send the same request with the payment header attached. The facilitator
+    verifies and settles the payment. Laso confirms the matching deposit in
+    your account before placing an order, funding a card or sending a payout.
   </Step>
 </Steps>
 
 An MPP client follows the same three steps: the 402 also carries a Machine Payments Protocol challenge in `WWW-Authenticate`, and the paid retry sends `Authorization: Payment ...` (USDC on Base) instead of a payment header. See [paying with MPP](/guides/how-x402-works#paying-with-mpp).
 
+Referral orders follow the same checks using the amount Laso receives after commission. If you receive `409 payment_unconfirmed` or `409 payment_already_used`, [check the original payment and order](/guides/error-handling#409-conflict-payment-confirmation) before paying again. On [`409 card_order_unconfirmed`](/guides/error-handling#409-conflict-card-order), do not pay again. Contact support with `order_reference` for manual review.
+
 ## Authentication
 
-`GET /auth` is free: send a `SIGN-IN-WITH-X` header (a base64-encoded CAIP-122 signed message) to prove wallet ownership. The recommended way is `wrapFetchWithSIWx` from `@x402/extensions/sign-in-with-x`, which handles the full round-trip automatically. Paywalled endpoints (`/get-card`, `/order-gift-card`, `/get-push-to-card`, `/order-intl-card`, `/send-payment`) extract the payer's wallet address from the x402 payment header and also return auth credentials in their responses. No separate API key is needed.
+`GET /auth` is free with a `SIGN-IN-WITH-X` header (a base64-encoded CAIP-122 signed message). Use `wrapFetchWithSIWx` from `@x402/extensions/sign-in-with-x` to handle the round-trip automatically. Signing in does not require a deposit. Paid routes use the verified payer's wallet for account access. No separate API key is needed.
 
 The `/auth` and `/get-card` endpoints return auth credentials (`id_token`, `refresh_token`) that can be used as Bearer tokens for authenticated endpoints like `/get-card-data`. Always save these tokens so you can use the `id_token` for authenticated requests and the `refresh_token` to get a new token when it expires. The curl examples reference it as the `$LASO_ID_TOKEN` environment variable.
 
