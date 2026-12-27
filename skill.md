@@ -15,7 +15,7 @@ metadata:
 
 # Laso Finance
 
-_Docs version `1dbf34a1a2e8`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
+_Docs version `504d0f446886`. This is a content hash of the Laso Finance agent docs. If it differs from the live version at https://laso.finance/.well-known/docs-version.json, your cached copy is stale. Refetch to get the current docs._
 
 Connect once, then load only the reference for the requested task. Setup does
 not require a purchase, a deposit, or reading the full API specification.
@@ -215,6 +215,9 @@ the tool schema or task reference does not answer the question.
   it is restored; send one of the other supported currencies instead. The
   `error` string names the currency pause, which is how to tell it from the
   card case above.
+- When a gift card cannot be supplied, `/order-gift-card` answers `503` with
+  the same `code: "card_unavailable"` before asking for payment, so nothing is
+  charged. Order a different gift card, or try that one again later.
 - **Pick the card by how the merchant bills.** Ad platforms (Google, Meta,
   Reddit and the like), AI and inference providers, subscriptions, and any
   merchant that keeps a card on file and charges it after use need the
