@@ -88,6 +88,8 @@ curl -X POST "https://laso.finance/submit-card-issuer-identity" \
 
 Instead of step 3, you can hand the holder `verification_url`, a card issuer page where they type the details themselves.
 
+Most holders finish without another upload. If `status` is `requires_verification` (a face scan) or, after a share, `awaiting_documents` (photos of the ID), the holder has to open `verification_url` and complete it themselves. The link expires quickly, so read a fresh one from `GET /get-card-issuer-identity` right before handing it over, then keep polling.
+
 ## Topping up
 
 You can top the balance up yourself. The simplest way is `GET /fund-card-balance?amount=X`, a paid route that loads the balance directly: pay from Base or Solana and Laso bridges the payment to the holder's deposit address at the card issuer, so a managed agent wallet holding USDC on Solana can fund a card without any chain juggling. The price is exactly the amount loaded. If the account already holds USDC in its Laso account balance (for example, a paid request that could not be fulfilled), `POST /fund-card-from-account-balance` with `{"amount": 25}` loads it from there for free, debiting exactly the amount loaded. Its `status` is `queued` when Laso's wallets cannot cover it yet: it then goes out automatically once they can, which can take several hours, so do not submit it again. To move the USDC yourself instead, `GET /get-card-deposit-address` returns the holder's own deposit address at the card issuer, and USDC on Base sent there credits their balance. The holder can also pay in with Apple or Google Pay in the dashboard, which settles against their own payment method. Either way, top up rather than ordering a replacement non-reloadable card.

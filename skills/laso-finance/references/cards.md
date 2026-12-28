@@ -469,6 +469,8 @@ Field names: `first_name`, `last_name`, `date_of_birth` (YYYY-MM-DD), `national_
 
 **4. Wait for the decision.** Poll `GET /get-card-issuer-identity` while `status` is `pending` (usually about a minute). `approved` means fund the balance and create cards. `rejected` is the card issuer's own screening decision and is final. Instead of step 3, you can hand the account holder `verification_url` to type the details on the card issuer's page.
 
+If `status` is `requires_verification` (a face scan) or, after a share, `awaiting_documents` (photos of the ID), the account holder has to open `verification_url` and complete it themselves. The link expires quickly, so read a fresh one from `GET /get-card-issuer-identity` right before handing it over, then keep polling.
+
 ### POST /create-reloadable-card — Create a reloadable card
 
 **Free** (Bearer token). Creates a reloadable card funded from the account holder's balance with the card issuer, and returns it. This is the same card the holder creates in the dashboard, so you and a human end up with the same product.
