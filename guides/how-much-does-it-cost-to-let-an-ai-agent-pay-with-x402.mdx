@@ -22,7 +22,7 @@ These rates come from `GET /get-pricing`. The fee is added on top of `amount`, s
 | `GET /order-intl-card`   | International prepaid card           | \$100 to \$1,000     | 3.8%                  |
 | `GET /order-gift-card`   | Gift card                            | \$5 to \$9,000 (USD) | 4.8% standard, varies |
 | `GET /get-push-to-card`  | Money sent to a debit card           | 10 to 9,541.98       | 4.8%, minimum 1.50    |
-| `GET /send-payment`      | Payment to a Venmo or PayPal account | \$5 to \$1,000       | 4.9%, minimum \$1.50  |
+| `GET /send-payment`      | Payment to a Venmo or PayPal account | \$10 to \$1,000      | 4.9%, minimum \$1.50  |
 
 Some fees have conditions. The international card rate is the rate in effect now. Gift card prices vary by product and some have no fee, so read the exact price from the `402` response. Debit card payouts accept USD, EUR or GBP, and the range and minimum fee are in the chosen currency.
 

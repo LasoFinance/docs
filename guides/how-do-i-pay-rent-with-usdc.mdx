@@ -15,7 +15,7 @@ If your landlord collects rent on Venmo or PayPal instead, Laso can pay that too
 | Landlord takes          | Laso endpoint            | Per payment        | Fee                   | Arrives                                  |
 | ----------------------- | ------------------------ | ------------------ | --------------------- | ---------------------------------------- |
 | A US bank account (ACH) | `GET /send-bank-payment` | \$10 to \$50,000   | 0.25%, \$1.50 minimum | Normally 1 to 2 business days            |
-| Venmo or PayPal         | `GET /send-payment`      | \$5 to \$1,000     | 4.9%, \$1.50 minimum  | Usually within minutes                   |
+| Venmo or PayPal         | `GET /send-payment`      | \$10 to \$1,000    | 4.9%, \$1.50 minimum  | Usually within minutes                   |
 | A debit card            | `GET /get-push-to-card`  | \$10 to \$9,541.98 | 4.8%, \$1.50 minimum  | See [push to card](/guides/push-to-card) |
 
 These are the live prices from `GET https://laso.finance/get-pricing`. The fee is added on top, so your landlord receives the exact rent amount. For most rent payments the bank transfer is the cheapest by a wide margin.

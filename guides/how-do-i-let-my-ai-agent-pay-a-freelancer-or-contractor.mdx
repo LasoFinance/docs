@@ -12,7 +12,7 @@ Give your agent a funded Laso account and let it call the payout endpoint that m
 
 | The contractor uses | Call                     | Amount range (USD) | Fee                   | Setup before the first payment                          |
 | ------------------- | ------------------------ | ------------------ | --------------------- | ------------------------------------------------------- |
-| Venmo or PayPal     | `GET /send-payment`      | \$5 to \$1,000     | 4.9%, \$1.50 minimum  | Identity verification by the account owner, one time    |
+| Venmo or PayPal     | `GET /send-payment`      | \$10 to \$1,000    | 4.9%, \$1.50 minimum  | Identity verification by the account owner, one time    |
 | A US bank account   | `GET /send-bank-payment` | \$10 to \$50,000   | 0.25%, \$1.50 minimum | A banking profile, a recipient and a bank destination   |
 | A debit card        | `GET /get-push-to-card`  | 10 to 9,541.98     | 4.8%, 1.50 minimum    | None, but card details are entered on a redemption page |
 
