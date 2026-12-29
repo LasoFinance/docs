@@ -31,6 +31,11 @@ Add the server by its URL. There is no key to paste:
 claude mcp add --transport http laso https://laso.finance/mcp
 ```
 
+```bash Codex
+codex mcp add laso --url https://laso.finance/mcp
+codex mcp login laso
+```
+
 ```bash Hermes
 hermes mcp add laso --url https://laso.finance/mcp --auth oauth
 ```
@@ -50,6 +55,22 @@ hermes mcp add laso --url https://laso.finance/mcp --auth oauth
 The first time the client connects, it opens a browser tab at `laso.finance/oauth/authorize`. The human signs in to Laso (or creates an account in the same step) and approves the connection. The client stores the resulting credential and uses it from then on. In Claude Code, run `/mcp` and choose **Authenticate** if the tab does not open by itself.
 
 This is standard MCP authorization (OAuth 2.1 with PKCE, dynamic client registration, and client ID metadata documents), so it works in any client that supports it, including Claude Code, Claude, Cursor, Hermes, and Smithery. The approved connection is an ordinary Laso API key: it appears as an agent, named after the client, under External agents on the [agent dashboard](https://laso.finance/agent/dashboard), where you can revoke it. A client can also revoke its own connection by POSTing the token to `https://laso.finance/oauth/revoke` (RFC 7009).
+
+### Claude on the web and desktop
+
+1. Open **Settings → Connectors** and click **Add custom connector**. On Team and Enterprise plans, an owner adds it for the organization first.
+2. Name it Laso and enter `https://laso.finance/mcp` as the server URL.
+3. Keep the sign-in settings Claude detected and click **Add**.
+4. Click **Connect** next to Laso, sign in, and click **Approve**.
+
+### ChatGPT
+
+1. On the web, open [chatgpt.com/plugins](https://chatgpt.com/plugins), select the plus button, then **Add custom MCP server**.
+2. Name it Laso, enter `https://laso.finance/mcp` as the **Server URL**, and choose **OAuth**.
+3. Accept the risk notice, select **Create as a plugin**, and install it.
+4. Start a new chat, type `@` and pick Laso.
+
+OpenAI [offers custom MCP servers](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-connectors) on ChatGPT Business, Enterprise and Edu, on the web. Your workspace admin may have to allow them.
 
 ### Clients without OAuth
 
