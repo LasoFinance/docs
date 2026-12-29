@@ -3,7 +3,7 @@
   "info": {
     "title": "Laso Finance x402 API",
     "version": "1.0.0",
-    "x-docs-revision": "58320c5c8c84",
+    "x-docs-revision": "3d0b65941d1a",
     "x-docs-manifest": "https://laso.finance/.well-known/docs-version.json",
     "termsOfService": "https://laso.finance/agent-terms.md",
     "contact": {
@@ -1036,7 +1036,7 @@
       "get": {
         "operationId": "getCardNotificationSettings",
         "summary": "Get card notification settings",
-        "description": "The card issuer emails the account holder about their **reloadable** card activity: each charge, a card created or closed, card details viewed, and a low balance. This returns which of those emails are on.\n\nChange them with `POST /update-card-notification-settings`, for example to turn off `transaction` when you send the account holder your own charge alerts.",
+        "description": "The card issuer emails the account holder about their **reloadable** card activity: each charge, a card created or closed, card details viewed, and a low balance. This returns which of those emails are on.\n\nLaso also emails the account holder about each charge, so `transaction` is turned off automatically when a holder who gets those Laso emails links the card, or when a linked holder adds an email to Laso.\n\nChange them with `POST /update-card-notification-settings`, for example to turn off `transaction` when you send the account holder your own charge alerts.",
         "tags": ["cards"],
         "security": [
           {

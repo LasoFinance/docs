@@ -58,6 +58,8 @@ curl -X POST "https://laso.finance/verify-card-issuer-link" \
   -d '{"code": "123456", "consent_accepted": true}'
 ```
 
+If the account has no email on file, the email the holder links with becomes their Laso notification email (accounts created by a partner are left as they are).
+
 Codes last 10 minutes and allow 5 wrong entries (`400 invalid_code` with `attempts_left`, then `429 too_many_attempts`). At most 5 codes can be sent per account per hour (`429 rate_limited` with `Retry-After`). Both routes take an `Idempotency-Key`, and both answer `status: "linked"` when the account is already linked, so calling twice is safe.
 
 ### Unlinking
@@ -177,6 +179,8 @@ curl -X POST "https://laso.finance/update-card-notification-settings" \
   -H "Content-Type: application/json" \
   -d '{"transaction": false, "low_balance": false}'
 ```
+
+Laso also emails the account holder about each charge, so `transaction` is turned off automatically when a holder who gets those Laso emails links the card, or when a linked holder adds an email to Laso.
 
 The settings are `transaction`, `card_created`, `card_closed`, `card_details_accessed` and `low_balance` (booleans), and `low_balance_threshold` in US dollars. Both routes answer with the full set under `email_notifications`.
 

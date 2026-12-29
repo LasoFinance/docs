@@ -379,7 +379,7 @@ curl "https://laso.finance/get-card-issuer-status" \
 
 `status` is one of `not_started`, `code_sent` (with `channel`, masked `sent_to`, `expires_at`, `attempts_left`), `linked` (with `linked_at`), or `kyc_required` (with `kyc_url`).
 
-**2. Send the code.** An account with an email on file always gets the code at that email, and the body can be empty. An account with no email (a wallet-only sign-in) sends exactly one of `email` or `phone` (E.164, e.g. `+15551234567`).
+**2. Send the code.** An account with an email on file always gets the code at that email, and the body can be empty. An account with no email (a wallet-only sign-in) sends exactly one of `email` or `phone` (E.164, e.g. `+15551234567`). If the account has no email on file, the email the holder links with becomes their Laso notification email (accounts created by a partner are left as they are).
 
 ```bash
 curl -X POST "https://laso.finance/start-card-issuer-link" \
@@ -847,7 +847,7 @@ curl "https://laso.finance/get-card-notification-settings" \
 }
 ```
 
-- `transaction`: an email on each card charge.
+- `transaction`: an email on each card charge. Laso also emails the account holder about each charge, so `transaction` is turned off automatically when a holder who gets those Laso emails links the card, or when a linked holder adds an email to Laso.
 - `card_created` / `card_closed`: an email when a card is created or closed.
 - `card_details_accessed`: an email when a card's full number and security code are viewed.
 - `low_balance`: an email when a card balance drops below `low_balance_threshold` (US dollars).
