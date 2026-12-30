@@ -51,7 +51,7 @@ curl -X POST https://laso.finance/create-reloadable-card \
 
 The response's `card` object has `card_id`, `last4`, `expiry`, `status`, `balance`, `spend_limit` and `reusable`. A `402` means the balance is still short, so wait for the top-up and retry.
 
-**3. Get the card number.** Call `GET /get-card-data?card_id=...`. The first request returns `details_approval` with `status: "pending"`, and the card issuer emails the account holder an approve or deny link. Once they approve, call again with `&approval_id=...` and `card_details` holds the number, CVV and expiry, along with the `billing_address` to enter.
+**3. Get the card number.** Call `GET /get-card-data?card_id=...`. For the card created in step 2, `card_details` holds the number, CVV and expiry, along with the `billing_address` to enter. If the account holder turned on approval for every card read at the card issuer, the response has `details_approval` instead: they approve from an email, and you call again with `&approval_id=...`.
 
 **4. Add it to Google Ads.** Enter the card in the Google Ads billing settings with the billing address exactly as returned. A mismatch such as `St` versus `Street` is the most common reason a funded card is declined.
 

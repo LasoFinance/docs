@@ -246,7 +246,12 @@ curl "https://laso.finance/get-card-data?card_type=Gift%20Card" \
     "card_number": "4111111111111111",
     "cvv": "123",
     "expiry": "07/31",
-    "billing_address": null
+    "billing_address": {
+      "name": "Jane Doe",
+      "full_address": "500 Example Street, Austin, TX 78701, US",
+      "required": true,
+      "note": "Enter this billing address exactly as shown. It is the account holder's own address and is AVS-checked at checkout; a mismatch is the most common decline on a card that has funds."
+    }
   }
 }
 ```
@@ -280,7 +285,9 @@ curl "https://laso.finance/get-card-data?card_id=cmt0s8kpc00kel10494xurke8&appro
 
 **Do not treat a missing `card_details` as a bug in your own request.** All three outcomes are normal, and which one you get is the card issuer's decision, not Laso's. The account holder also has an issuer-side setting that can require their approval before any card's details are released. If you are stuck, tell them what you got back and let them check that setting or read the card in the dashboard themselves — do not retry in a loop.
 
-**Spending a reloadable card.** Once you have `card_details`, pay the merchant the same way you would with any card: enter the card number, expiry, and CVV into the merchant's checkout form. `billing_address` is **null** on these cards, and always will be: the card issuer holds no billing address for a card. If a merchant requires one, use the address the account holder gave at identity verification — ask them for it rather than guessing, since these cards are AVS-checked against it and a mismatch is the most common decline on a card that has enough funds.
+**Spending a reloadable card.** Once you have `card_details`, pay the merchant the same way you would with any card: enter the card number, expiry, and CVV into the merchant's checkout form. Enter `billing_address.full_address` and `billing_address.name` exactly as returned. It is the account holder's own address, the card is AVS-checked against it, and a mismatch is the most common decline on a card that has enough funds. If `billing_address` is null, which can happen on a card the holder created in a different app, ask the holder for the address they gave at identity verification.
+
+The holder can also add the card to Apple Pay or Google Pay by typing its details into Apple Wallet or Google Wallet.
 
 Unlike the single-load non-reloadable cards, a reloadable card with `reusable: true` stays open after an approved charge and can be spent again, up to its remaining `balance`. Check `balance` before each purchase rather than assuming the card still covers it; a charge larger than the balance is declined outright, as there are no partial approvals.
 
@@ -290,7 +297,7 @@ If a card is declined, check in this order:
 2. `balance` covers the **full** amount, including tax and shipping.
 3. The billing address matches the one the account holder verified with the card issuer.
 
-If all three hold, the decline is merchant-side. Some merchants reject prepaid or debit cards, some non-U.S. merchants decline U.S.-issued cards, and these cards cannot be added to Apple Pay or Google Pay wallets. Try a different merchant or ask the account holder.
+If all three hold, the decline is merchant-side. Some merchants reject prepaid or debit cards, and some non-U.S. merchants decline U.S.-issued cards. Try a different merchant or ask the account holder.
 
 When a card's balance runs low, top it up yourself: `GET /fund-card-balance?amount=X` loads the balance and pays from Base or Solana, bridging as needed. To send the USDC yourself instead, `GET /get-card-deposit-address` returns the holder's own deposit address at the card issuer, which takes USDC on Base. Then create another card with `POST /create-reloadable-card`. The holder can also top up with Apple/Google Pay in the dashboard. Do not order a non-reloadable card as a workaround without asking them first. Unspent money comes back off the card with `POST /withdraw-card-balance`, paid by the issuer as USDC on Base to the holder's Laso account balance by default, or to a Base address you supply.
 
@@ -340,11 +347,11 @@ Response for a single card when ready:
 }
 ```
 
-**Billing address / ZIP.** When a merchant asks for a billing address or ZIP code at checkout, the answer depends on the card type, and only the two non-reloadable products return an address at all. On those the billing **name** is always `Laso Finance`.
+**Billing address / ZIP.** When a merchant asks for a billing address or ZIP code at checkout, the answer depends on the card type, and so does the billing **name**: `Laso Finance` on the two non-reloadable products, and the account holder's own name on a reloadable card.
 
 - **USA non-reloadable** (`/get-card`): no fixed billing address is enforced, so any valid U.S. billing address works. The `billing_address` returned is a known-good default (ZIP `91723`) you may use if you don't have your own.
 - **International non-reloadable** (`/order-intl-card`): the merchant AVS check is validated against Laso's address, so you must use exactly the returned `billing_address` (ZIP `91723`). `required` is `true` in the response.
-- **Reloadable**: `billing_address` is **null**, and always will be — the card issuer holds no billing address for a card. These are AVS-checked against the address the account holder gave at their own identity verification, which is theirs and not Laso's, so do not send `Laso Finance` or the ZIP `91723` default here. Ask the account holder for their address; a substituted one is a guaranteed decline.
+- **Reloadable**: `billing_address` is the account holder's own address, as one line in `full_address`, with their name in `name`. `required` is `true`: the merchant AVS check is validated against exactly this address, so do not send `Laso Finance` or the ZIP `91723` default here. If it is null (possible on a card created in a different app), ask the account holder for the address they gave at identity verification.
 
 Response when no card_id (all cards):
 

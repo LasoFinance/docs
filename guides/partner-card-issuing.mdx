@@ -162,7 +162,7 @@ curl -X POST "https://laso.finance/create-reloadable-card" \
   -d '{"usd_amount": 25}'
 ```
 
-Read the number, expiry, and CVV with `GET /get-card-data?card_id=<id>`. A card created through this route is issued by Laso on the user's behalf, so its details come back directly. Cards are reusable by default and draw on the user's balance until it runs out; top the balance up again with step 5.
+Read the number, expiry, CVV, and billing address with `GET /get-card-data?card_id=<id>`. Show the user `billing_address` as returned, because merchants check it at checkout. A card created through this route is issued by Laso on the user's behalf, so its details come back directly. Cards are reusable by default and draw on the user's balance until it runs out; top the balance up again with step 5.
 
 ## 7. Withdraw unspent balance
 

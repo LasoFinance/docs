@@ -70,7 +70,7 @@ curl "https://laso.finance/get-card-data?card_id=$CARD_ID" \
   -H "Authorization: Bearer $LASO_ID_TOKEN"
 ```
 
-A card created through `POST /create-reloadable-card` returns `card_details` directly. The agent enters the number, expiry and CVV in the trial's signup form. The card has no billing address of its own (`billing_address` is null). If the form asks for one, use the address the account holder gave at identity verification, since the card is checked against it and a mismatch is the most common decline on a card with funds.
+A card created through `POST /create-reloadable-card` returns `card_details` directly. The agent enters the number, expiry and CVV in the trial's signup form. If the form asks for a billing address, enter the returned `billing_address` exactly, since the card is checked against it and a mismatch is the most common decline on a card with funds.
 
 ### 5. Watch for the conversion charge
 
